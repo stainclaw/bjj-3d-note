@@ -1,0 +1,25 @@
+{
+  "name": "@bjj3d/editor",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The local pose editor and the Vite dev-server plugin that saves its work.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/editor-server.ts"
+  },
+  "dependencies": {
+    "@bjj3d/core": "workspace:*",
+    "@bjj3d/grapplemap": "workspace:*"
+  },
+  "peerDependencies": {
+    "@bjj3d/data": "workspace:*",
+    "@bjj3d/three": "workspace:*",
+    "three": ">=0.181.0",
+    "vite": ">=7"
+  },
+  "peerDependenciesMeta": {
+    "vite": { "optional": true }
+  }
+}

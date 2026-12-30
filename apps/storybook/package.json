@@ -1,0 +1,23 @@
+{
+  "name": "@bjj3d/storybook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev -p 6006",
+    "build": "pnpm --filter @bjj3d/web build && storybook build -o dist"
+  },
+  "dependencies": {
+    "@bjj3d/core": "workspace:*",
+    "@bjj3d/data": "workspace:*",
+    "@bjj3d/editor": "workspace:*",
+    "@bjj3d/metrics": "workspace:*",
+    "@bjj3d/three": "workspace:*",
+    "@bjj3d/ui": "workspace:*",
+    "three": "^0.181.0"
+  },
+  "devDependencies": {
+    "@storybook/addon-docs": "^10.6.3",
+    "@storybook/html-vite": "^10.6.3",
+    "storybook": "^10.6.3"
+  }
+}

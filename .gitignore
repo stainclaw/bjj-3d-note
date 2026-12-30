@@ -1,0 +1,16 @@
+.blender/
+node_modules/
+dist/
+.DS_Store
+coverage/
+.vitest-attachments/
+apps/web/public/graph.json
+apps/web/test-results/
+apps/web/playwright-report/
+apps/web/public/e2e/
+packages/data/.cache/
+**/src/__screenshots__/
+**/src/__image_snapshots__/
+apps/storybook/dist/
+storybook-static/
+.vite/

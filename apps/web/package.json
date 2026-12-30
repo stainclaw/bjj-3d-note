@@ -1,0 +1,23 @@
+{
+  "name": "@bjj3d/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node ../../packages/data/scripts/build-data.ts",
+    "predev": "pnpm run data",
+    "dev": "vite",
+    "prebuild": "pnpm run data",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@bjj3d/core": "workspace:*",
+    "@bjj3d/data": "workspace:*",
+    "@bjj3d/editor": "workspace:*",
+    "@bjj3d/metrics": "workspace:*",
+    "@bjj3d/three": "workspace:*",
+    "@bjj3d/ui": "workspace:*",
+    "three": "^0.181.0"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@bjj3d/three",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The three.js viewer: mannequins, looks, places and the directed camera.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@bjj3d/core": "workspace:*",
+    "@bjj3d/metrics": "workspace:*"
+  },
+  "peerDependencies": {
+    "three": ">=0.181.0"
+  },
+  "devDependencies": {
+    "@bjj3d/data": "workspace:*",
+    "@bjj3d/grapplemap": "workspace:*"
+  }
+}
