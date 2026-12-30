@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>주짓수 3D 노트</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --amber: #B26A00;
+    --amber-bg: rgba(249, 171, 0, .16);
+    --red: #C62828;
+    --red-bg: rgba(198, 40, 40, .10);
+    --r-card: 20px;
+    --r-item: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114; --card: #1B1D22; --fill: rgb(255 255 255 / .07);
+      --text: #F4F5F7; --quiet: #B6BAC4; --faint: #7E8490;
+      --key: #F4F5F7; --on-key: #111214;
+      --amber: #FFD24D; --amber-bg: rgba(255, 210, 77, .16);
+      --red: #FF6B61; --red-bg: rgba(255, 107, 97, .16);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--ground); color: var(--text); }
+  body {
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    font-size: 15px; line-height: 1.45;
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; padding: 0; transition: background-color .14s ease, color .14s ease, transform .1s ease, opacity .14s ease, box-shadow .14s ease; }
+  a { color: inherit; text-decoration: none; cursor: pointer; transition: background-color .14s ease, color .14s ease, transform .1s ease, opacity .14s ease, box-shadow .14s ease; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); }
+
+  /* header */
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 4px 0 14px; }
+  .head h1 { margin: 0; font-size: 26px; line-height: 1.15; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
+  .head .sub { margin: 3px 0 0; color: var(--quiet); font-size: 12.5px; }
+  .web-link {
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px;
+    background: var(--key); color: var(--on-key); border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  }
+  .web-link:hover { opacity: .84; box-shadow: 0 4px 12px rgba(0,0,0,.16); }
+  .web-link:active { transform: scale(.97); }
+
+  /* tabs */
+  .tabs { display: flex; gap: 4px; background: var(--fill); padding: 4px; border-radius: 999px; margin: 0 0 14px; }
+  .tabs button { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 999px; font-size: 14px; color: var(--quiet); font-weight: 600; }
+  .tabs button:hover:not([aria-selected="true"]) { color: var(--text); background: rgba(128,128,128,.12); }
+  .tabs button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .tabs .cnt { font-weight: 700; color: var(--quiet); font-size: 12.5px; margin-left: 3px; }
+
+  /* search + chips */
+  .search {
+    display: block; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 14px;
+    background: var(--card); color: var(--text); font-size: 15px; outline: none;
+  }
+  .search::placeholder { color: var(--faint); }
+  .search:focus { box-shadow: 0 0 0 2px var(--key) inset; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: none; touch-action: pan-x; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--card); color: var(--text);
+    font-size: 13.5px; display: inline-flex; align-items: center; white-space: nowrap;
+  }
+  .chip:hover:not([aria-pressed="true"]) { background: rgba(128,128,128,.16); box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  .chip:active { transform: scale(.97); }
+  .chip[aria-pressed="true"] { background: var(--key); color: var(--on-key); font-weight: 600; }
+  .chips.rec .chip { background: var(--fill); color: var(--text); }
+  .chips.rec .chip:hover:not([aria-pressed="true"]) { background: rgba(128,128,128,.2); }
+  .label { margin: 16px 0 4px; color: var(--quiet); font-size: 12.5px; font-weight: 600; }
+  .count { margin: 12px 0 6px; color: var(--quiet); font-size: 12.5px; }
+
+  /* list rows */
+  .rows { background: var(--card); border-radius: var(--r-card); padding: 4px 0; }
+  .row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 8px 8px 8px 16px; text-align: left; color: var(--text); border-radius: 14px; }
+  .row:hover { background: var(--fill); }
+  .row:active { background: rgba(128,128,128,.18); }
+  .row .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .row .nm { font-size: 15px; font-weight: 600; line-height: 1.3; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .row .en { font-size: 12px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .sub { font-size: 12px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .star { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; color: var(--faint); font-size: 20px; display: grid; place-items: center; }
+  .row .star:hover { background: rgba(249,171,0,.14); color: var(--amber); }
+  .row .star.on { color: var(--amber); }
+  .row .star:active { transform: scale(.94); }
+  .badge { display: inline-block; flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--red-bg); color: var(--red); white-space: nowrap; }
+  .badge.pos { background: var(--fill); color: var(--quiet); }
+  .badge.mov { background: var(--fill); color: var(--quiet); }
+  .more { display: block; width: 100%; min-height: 48px; margin-top: 10px; border-radius: 14px; background: var(--card); color: var(--text); font-size: 14px; font-weight: 600; }
+  .more:hover { background: var(--fill); box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .empty { padding: 28px 16px; text-align: center; color: var(--quiet); font-size: 14px; background: var(--card); border-radius: var(--r-card); line-height: 1.6; }
+
+  /* detail sheet */
+  .sheet { position: fixed; inset: 0; z-index: 20; background: var(--ground); overflow-y: auto; -webkit-overflow-scrolling: touch; transform: translateY(100%); transition: transform .18s ease-out; visibility: hidden; }
+  .sheet.open { transform: none; visibility: visible; }
+  .sheet-in { max-width: 860px; margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); }
+  .sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .back, .sheet-star { min-height: 44px; min-width: 44px; border-radius: 999px; background: var(--card); color: var(--text); font-size: 14px; font-weight: 600; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .back:hover { background: var(--fill); }
+  .sheet-star { font-size: 20px; padding: 0; color: var(--faint); }
+  .sheet-star:hover { background: rgba(249,171,0,.14); color: var(--amber); }
+  .sheet-star.on { color: var(--amber); }
+  .back:active, .sheet-star:active { transform: scale(.96); }
+  .sheet-kind { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
+  .sheet h2 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
+  .sheet .en { margin: 4px 0 0; color: var(--quiet); font-size: 13px; }
+  .sheet .fromto { margin: 8px 0 0; font-size: 14px; color: var(--quiet); }
+  .sheet .fromto b { color: var(--text); font-weight: 600; }
+  .open3d { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 50px; margin: 14px 0 6px; border-radius: 14px; background: var(--key); color: var(--on-key); font-size: 15px; font-weight: 700; }
+  .open3d:hover { opacity: .85; box-shadow: 0 4px 12px rgba(0,0,0,.16); }
+  .open3d:active { transform: scale(.98); }
+  .hint { color: var(--quiet); font-size: 12px; margin: 0 0 6px; text-align: center; }
+  .tagrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+  .tag { border-radius: 999px; background: var(--fill); color: var(--quiet); font-size: 12px; padding: 5px 10px; min-height: 32px; }
+  .tag:hover { background: rgba(128,128,128,.2); color: var(--text); }
+  .tag:active { transform: scale(.97); }
+  .note-card { background: var(--card); border-radius: var(--r-card); padding: 12px 14px; margin-top: 14px; }
+  .note-card label { display: block; font-size: 12.5px; color: var(--quiet); font-weight: 600; margin-bottom: 6px; }
+  .note-card textarea { display: block; width: 100%; min-height: 84px; resize: vertical; border: 0; border-radius: var(--r-item); background: var(--fill); padding: 10px 12px; font-size: 14px; line-height: 1.45; outline: none; }
+  .note-card textarea:focus { box-shadow: 0 0 0 2px var(--key) inset; }
+  .sect { margin: 18px 0 6px; font-size: 13px; color: var(--quiet); font-weight: 700; }
+  .sheet .rows + .sect { margin-top: 22px; }
+
+  /* bookmarks view */
+  .bm-note { margin: 4px 0 0; padding: 8px 10px; background: var(--fill); border-radius: 10px; font-size: 13.5px; color: var(--text); white-space: pre-wrap; }
+  .bm-row { align-items: flex-start; }
+  .bm-row > .row { width: auto; min-width: 0; }
+  .bm-row .txt { gap: 4px; padding: 4px 0; }
+  .bm-link { align-self: flex-start; color: var(--quiet); font-size: 12px; text-decoration: underline; }
+
+  /* gi colours view */
+  .gi-card { background: var(--card); border-radius: var(--r-card); padding: 16px; margin-bottom: 12px; }
+  .gi-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .gi-fig { background: var(--fill); border-radius: var(--r-item); padding: 10px 8px 8px; text-align: center; }
+  .gi-fig svg { width: 112px; height: 168px; display: block; margin: 0 auto; }
+  .gi-fig .cap { font-size: 12.5px; color: var(--quiet); margin-top: 4px; font-weight: 600; }
+  .gi-card h3 { margin: 0 0 8px; font-size: 13px; color: var(--quiet); font-weight: 700; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .preset { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 10px; border-radius: var(--r-item); background: var(--fill); font-size: 13px; font-weight: 600; text-align: left; }
+  .preset[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--key) inset; }
+  .dots { display: inline-flex; gap: 2px; flex-shrink: 0; }
+  .dots i { width: 16px; height: 16px; border-radius: 50%; display: block; border: 1px solid rgb(0 0 0 / .25); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sw { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px; background: var(--fill); font-size: 13px; }
+  .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--key) inset; font-weight: 700; }
+  .sw i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .25); display: block; }
+  .gi-note { color: var(--quiet); font-size: 12.5px; margin: 4px 2px 0; line-height: 1.55; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--ground); padding: 10px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 600; z-index: 40; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .toast.on { opacity: 1; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>주짓수 3D 노트</h1>
+      <p class="sub">GrappleMap 601 포지션 · 1,485 동작</p>
+    </div>
+    <a class="web-link" id="webTop" href="#" target="_blank" rel="noopener">3D 웹에서 열기 ↗</a>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="화면">
+    <button type="button" role="tab" id="tabBrowse" aria-selected="true" data-tab="browse">찾기</button>
+    <button type="button" role="tab" id="tabBm" aria-selected="false" data-tab="bm">★ 북마크<span class="cnt" id="bmCount"></span></button>
+    <button type="button" role="tab" id="tabGi" aria-selected="false" data-tab="gi">도복 색</button>
+  </div>
+
+  <!-- 찾기 -->
+  <section id="viewBrowse">
+    <input class="search" id="q" type="search" autocomplete="off" spellcheck="false" placeholder="검색: 클로즈드 가드, 암바, 암 드래그… (한글·영어)">
+    <div class="chips rec" id="recChips" aria-label="추천 검색"></div>
+    <div class="label">카테고리</div>
+    <div class="chips" id="catChips" aria-label="카테고리"></div>
+    <div class="count" id="count"></div>
+    <div id="results"></div>
+  </section>
+
+  <!-- 북마크 -->
+  <section id="viewBm" hidden>
+    <input class="search" id="bmq" type="search" autocomplete="off" spellcheck="false" placeholder="북마크 안에서 검색…">
+    <div class="count" id="bmInfo"></div>
+    <div id="bmList"></div>
+  </section>
+
+  <!-- 도복 색 -->
+  <section id="viewGi" hidden>
+    <div class="gi-card">
+      <div class="gi-figs">
+        <div class="gi-fig">
+          <svg id="fig0" viewBox="0 0 120 180" aria-label="1번 선수 도복 미리보기"></svg>
+          <div class="cap" id="cap0">1번 선수</div>
+        </div>
+        <div class="gi-fig">
+          <svg id="fig1" viewBox="0 0 120 180" aria-label="2번 선수 도복 미리보기"></svg>
+          <div class="cap" id="cap1">2번 선수</div>
+        </div>
+      </div>
+    </div>
+    <div class="gi-card">
+      <h3>도복 프리셋</h3>
+      <div class="presets" id="giPresets"></div>
+    </div>
+    <div class="gi-card">
+      <h3 id="giLabel">1번 선수 · 도복 색</h3>
+      <div class="swatches" id="giTabs" style="margin-bottom:10px"></div>
+      <div class="swatches" id="giColors"></div>
+      <h3 style="margin-top:16px">띠 색</h3>
+      <div class="swatches" id="giBelts"></div>
+    </div>
+    <p class="gi-note">고른 도복 색은 이 미니앱에 저장됩니다. 3D 웹앱에서도 ⚙ 설정 → 도복 색(또는 🎽 버튼)으로 같은 프리셋을 고를 수 있어요.</p>
+  </section>
+</div>
+
+<!-- 상세 시트 -->
+<div class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet-in">
+    <div class="sheet-bar">
+      <button type="button" class="back" id="sheetBack">← 뒤로</button>
+      <button type="button" class="sheet-star" id="sheetStar" aria-pressed="false" title="북마크">☆</button>
+    </div>
+    <div class="sheet-kind" id="sheetKind"></div>
+    <h2 id="sheetTitle"></h2>
+    <p class="en" id="sheetEn"></p>
+    <p class="fromto" id="sheetFromTo"></p>
+    <a class="open3d" id="sheetOpen" href="#" target="_blank" rel="noopener">3D 웹에서 열기 ↗</a>
+    <p class="hint">3D 웹앱에서 이 자세를 360°로 돌려 보세요</p>
+    <div class="tagrow" id="sheetTags"></div>
+    <div class="note-card">
+      <label for="noteInput">개인 메모 — 연습 포인트, 관장님 피드백</label>
+      <textarea id="noteInput" placeholder="예: 팔을 몸 가까이 붙이고 힙을 확실히 돌리기"></textarea>
+    </div>
+    <div class="sect" id="sectNext"></div>
+    <div id="nextList"></div>
+    <div class="sect" id="sectPrev"></div>
+    <div id="prevList"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = window.BJJ_DATA;
+  var P = D.P, T = D.T, OUT = D.OUT, IN = D.IN, TAGS = D.tags, CATS = D.cats, KIND = D.kindKo, WEB = D.web;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- 저장값 (항목마다 키 하나) ----------
+  var BM_PREFIX = "bm:";
+  function bmKey(kind, i) { return BM_PREFIX + kind + ":" + i; }
+  function readBM(kind, i) {
+    try { var v = JSON.parse(localStorage.getItem(bmKey(kind, i)) || "null"); return v && typeof v === "object" ? v : null; } catch (e) { return null; }
+  }
+  function writeBM(kind, i, rec) {
+    try { if (rec) localStorage.setItem(bmKey(kind, i), JSON.stringify(rec)); else localStorage.removeItem(bmKey(kind, i)); } catch (e) {}
+  }
+  function allBookmarks() {
+    var out = [];
+    try {
+      for (var k = 0; k < localStorage.length; k++) {
+        var key = localStorage.key(k);
+        if (!key || key.indexOf(BM_PREFIX) !== 0) continue;
+        var parts = key.slice(BM_PREFIX.length).split(":");
+        var kind = parts[0], i = Number(parts[1]);
+        if ((kind !== "p" && kind !== "t") || !isFinite(i)) continue;
+        if ((kind === "p" && !P[i]) || (kind === "t" && !T[i])) continue;
+        var v = null; try { v = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
+        if (v && typeof v === "object") out.push({ kind: kind, i: i, note: typeof v.note === "string" ? v.note : "", at: typeof v.at === "number" ? v.at : 0 });
+      }
+    } catch (e) {}
+    out.sort(function (a, b) { return b.at - a.at; });
+    return out;
+  }
+
+  var GI = { def: { c: ["#2457b8", "#eef0ea"], b: ["white", "white"], preset: "blueWhite" },
+    colors: [["white", "흰 도복", "#eef0ea"], ["blue", "파란 도복", "#2457b8"], ["black", "검정 도복", "#20242c"], ["navy", "네이비 도복", "#1c2c52"], ["grey", "회색 도복", "#7c8490"], ["amber", "앰버", "#f2b544"], ["sky", "하늘", "#5fb4ff"]],
+    belts: [["white", "흰띠", "#f2f0ea"], ["blue", "파란띠", "#2457b8"], ["purple", "보라띠", "#6a3a9c"], ["brown", "갈색띠", "#6b4226"], ["black", "검은띠", "#1a1a1c"]],
+    presets: [["default", "기본 (앰버 · 파랑)", ["#f2b544", "#5fb4ff"]], ["blueWhite", "파란 도복 · 흰 도복", ["#2457b8", "#eef0ea"]], ["blackWhite", "검정 도복 · 흰 도복", ["#20242c", "#eef0ea"]], ["dark", "다크 스튜디오 (회색 · 흰색)", ["#7c8490", "#f2f2f2"]], ["navyWhite", "네이비 도복 · 흰 도복", ["#1c2c52", "#eef0ea"]]] };
+  function getLS(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function setLS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function giState() {
+    return {
+      c: [getLS("gi:0", GI.def.c[0]), getLS("gi:1", GI.def.c[1])],
+      b: [getLS("gi:b0", GI.def.b[0]), getLS("gi:b1", GI.def.b[1])],
+      preset: getLS("gi:preset", GI.def.preset)
+    };
+  }
+  function beltHex(id) { for (var i = 0; i < GI.belts.length; i++) if (GI.belts[i][0] === id) return GI.belts[i][2]; return GI.belts[0][2]; }
+  function colorName(hex) { for (var i = 0; i < GI.colors.length; i++) if (GI.colors[i][2] === hex) return GI.colors[i][1]; return "도복"; }
+
+  // ---------- 텍스트 도우미 ----------
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function tagList(csv) { if (!csv) return []; return csv.split(",").filter(Boolean).map(function (i) { return TAGS[Number(i)] || ""; }).filter(Boolean); }
+  function catsOf(kind, i) { return (kind === "p" ? P[i][2] : T[i][5]).split(",").filter(Boolean); }
+  function kindLabel(kind, i) { return kind === "t" && T[i][4] ? (KIND[T[i][4]] || T[i][4]) : ""; }
+  function refName(kind, i) { return kind === "p" ? P[i][0] : T[i][0]; }
+  function refEn(kind, i) { return kind === "p" ? P[i][1] : T[i][1]; }
+  // 웹앱 해시 형식: #p/<n>  #t/<n> (거꾸로 #t/<n>r)
+  function hashFor(kind, i, rev) { return "#" + kind + "/" + i + (rev ? "r" : ""); }
+  function webUrl(kind, i, rev) { return WEB + "/" + hashFor(kind, i, rev); }
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("on");
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("on"); }, 1800);
+  }
+
+  // ---------- 상태 ----------
+  var state = { tab: "browse", q: "", cat: "all", limit: 40, bmq: "", detail: null, giFighter: 0 };
+
+  // ---------- 검색 인덱스 ----------
+  var IDX = { p: [], t: [] };
+  (function buildIndex() {
+    function hay(ko, en, catsCsv, tagsCsv, extra) {
+      var tg = tagsCsv ? tagsCsv.split(",").map(function (i) { return TAGS[Number(i)] || ""; }).join(" ") : "";
+      return ((ko + " " + en + " " + tg + " " + (extra || "")).toLowerCase());
+    }
+    for (var i = 0; i < P.length; i++) {
+      IDX.p.push({ name: (P[i][0] + " " + P[i][1]).toLowerCase(), all: hay(P[i][0], P[i][1], P[i][2], P[i][3], "") });
+    }
+    for (var j = 0; j < T.length; j++) {
+      var t = T[j]; var fr = t[2], to = t[3];
+      var ends = (fr != null ? P[fr][0] + " " + P[fr][1] + " " : "") + (to != null ? P[to][0] + " " + P[to][1] : "");
+      IDX.t.push({ name: (t[0] + " " + t[1] + " " + ends).toLowerCase(), all: hay(t[0], t[1], t[5], t[6], ends + " " + (t[4] ? (KIND[t[4]] || "") : "")) });
+    }
+  })();
+
+  function searchAll(q, cat) {
+    var words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var whole = q.trim().toLowerCase();
+    var hits = [];
+    function score(idx) {
+      if (!words.length) return 1;
+      for (var w = 0; w < words.length; w++) if (idx.all.indexOf(words[w]) < 0) return 0;
+      if (idx.name.indexOf(whole) >= 0) return 3;
+      for (var k = 0; k < words.length; k++) if (idx.name.indexOf(words[k]) >= 0) return 2;
+      return 1;
+    }
+    var i;
+    for (i = 0; i < P.length; i++) {
+      if (cat !== "all" && P[i][2].split(",").indexOf(cat) < 0) continue;
+      var s = score(IDX.p[i]); if (s) hits.push({ kind: "p", i: i, s: s, ord: i });
+    }
+    for (i = 0; i < T.length; i++) {
+      if (cat !== "all" && T[i][5].split(",").indexOf(cat) < 0) continue;
+      var s2 = score(IDX.t[i]); if (s2) hits.push({ kind: "t", i: i, s: s2, ord: P.length + i });
+    }
+    hits.sort(function (a, b) { return b.s - a.s || a.ord - b.ord; });
+    return hits;
+  }
+
+  // ---------- 목록 렌더 ----------
+  function starBtn(kind, i) {
+    var on = !!readBM(kind, i);
+    return '<button type="button" class="star' + (on ? " on" : "") + '" data-act="star" data-kind="' + kind + '" data-i="' + i + '" aria-pressed="' + (on ? "true" : "false") + '" aria-label="북마크">' + (on ? "★" : "☆") + "</button>";
+  }
+  function rowHtml(kind, i, opts) {
+    opts = opts || {};
+    var badges = "";
+    if (kind === "p") badges += '<span class="badge pos">포지션</span>';
+    else { var kl = kindLabel("t", i); badges += kl ? '<span class="badge">' + esc(kl) + "</span>" : '<span class="badge mov">동작</span>'; }
+    var subLine = "";
+    if (kind === "t") {
+      var t = T[i]; var a = t[2] != null ? P[t[2]][0] : "기록 없음"; var b = t[3] != null ? P[t[3]][0] : "기록 없음";
+      subLine = '<span class="sub">' + esc((opts.rev ? "거꾸로 · " : "") + a + " → " + b) + "</span>";
+    } else if (opts.sub) subLine = '<span class="sub">' + esc(opts.sub) + "</span>";
+    return '<div class="row-wrap"><div class="row" role="button" tabindex="0" data-act="open" data-kind="' + kind + '" data-i="' + i + '"' + (opts.rev ? ' data-rev="1"' : "") + ">"
+      + '<span class="txt"><span class="nm">' + esc(refName(kind, i)) + badges + '</span><span class="en">' + esc(refEn(kind, i)) + "</span>" + subLine + "</span>"
+      + (opts.noStar ? "" : starBtn(kind, i)) + "</div></div>";
+  }
+  function rowItem(kind, i, rev) {
+    var el = document.createElement("div");
+    el.innerHTML = rowHtml(kind, i, { rev: rev });
+    return el.firstChild;
+  }
+
+  function renderBrowse() {
+    // 카테고리 칩
+    var catBox = $("catChips");
+    if (!catBox.childElementCount) {
+      catBox.innerHTML = CATS.map(function (c) {
+        return '<button type="button" class="chip" data-act="cat" data-cat="' + c[0] + '" aria-pressed="' + (c[0] === state.cat ? "true" : "false") + '">' + esc(c[1]) + "</button>";
+      }).join("");
+      var recs = ["클로즈드 가드", "암 드래그", "힙 이스케이프", "암바", "트라이앵글", "키무라", "오모플라타", "니 슬라이스"];
+      $("recChips").innerHTML = recs.map(function (r) { return '<button type="button" class="chip" data-act="rec" data-q="' + esc(r) + '">' + esc(r) + "</button>"; }).join("");
+    }
+    Array.prototype.forEach.call(catBox.children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-cat") === state.cat)); });
+
+    var hits = searchAll(state.q, state.cat);
+    var box = $("results");
+    var countText;
+    if (state.q.trim()) countText = "검색 결과 " + hits.length + "개";
+    else if (state.cat !== "all") {
+      var nm = ""; for (var c = 0; c < CATS.length; c++) if (CATS[c][0] === state.cat) nm = CATS[c][1];
+      countText = nm + " · " + hits.length + "개";
+    } else countText = "포지션 601 · 동작 1,485";
+    $("count").textContent = countText;
+
+    if (!hits.length) {
+      box.innerHTML = '<div class="empty">찾은 항목이 없습니다.<br>다른 말로 검색해 보세요 (예: 클로즈드 가드, 암바, 암 드래그).</div>';
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    var ul = document.createElement("div"); ul.className = "rows"; ul.id = "resultRows";
+    var n = Math.min(state.limit, hits.length);
+    var html = "";
+    for (var k = 0; k < n; k++) html += rowHtml(hits[k].kind, hits[k].i, {});
+    ul.innerHTML = html;
+    frag.appendChild(ul);
+    if (hits.length > n) {
+      var more = document.createElement("button");
+      more.type = "button"; more.className = "more"; more.setAttribute("data-act", "more");
+      more.textContent = "더 보기 (" + (hits.length - n) + "개 남음)";
+      frag.appendChild(more);
+    }
+    box.replaceChildren(frag);
+  }
+
+  // ---------- 상세 ----------
+  function openDetail(kind, i, rev) {
+    var rec = { kind: kind, i: i, rev: !!rev };
+    state.detail = rec;
+    try { history.replaceState(null, "", hashFor(kind, i, rec.rev)); } catch (e) {}
+    var name = refName(kind, i), en = refEn(kind, i);
+    var kindEl = $("sheetKind");
+    var badges = "";
+    if (kind === "p") badges = '<span class="badge pos">포지션</span>';
+    else {
+      var kl = kindLabel("t", i);
+      badges = kl ? '<span class="badge">' + esc(kl) + "</span>" : '<span class="badge mov">동작</span>';
+    }
+    kindEl.innerHTML = badges;
+    $("sheetTitle").textContent = name;
+    $("sheetEn").textContent = en;
+    var ft = $("sheetFromTo"); var nextRefs = []; var prevRefs = [];
+    if (kind === "p") {
+      ft.innerHTML = "멈춰 있는 포지션";
+      OUT[i].forEach(function (r) { nextRefs.push({ kind: "t", i: r[0], rev: r[1] }); });
+      IN[i].forEach(function (r) { prevRefs.push({ kind: "t", i: r[0], rev: r[1] }); });
+    } else {
+      var t = T[i]; var fr = t[2], to = t[3];
+      var a = fr != null ? P[fr][0] : "기록 없음", b = to != null ? P[to][0] : "기록 없음";
+      if (rec.rev) { var tmp = a; a = b; b = tmp; }
+      ft.innerHTML = "동작 · <b>" + esc(a) + "</b> → <b>" + esc(b) + "</b>";
+      var endPos = rec.rev ? fr : to;
+      var startPos = rec.rev ? to : fr;
+      if (endPos != null) {
+        // 이 동작이 끝난 자세에서 이어지는 동작
+        OUT[endPos].forEach(function (r) { if (!(r[0] === i && (r[1] ? 1 : 0) === (rec.rev ? 1 : 0))) nextRefs.push({ kind: "t", i: r[0], rev: r[1] }); });
+        nextRefs.unshift({ kind: "p", i: endPos, rev: false });
+      }
+      if (startPos != null) prevRefs.push({ kind: "p", i: startPos, rev: false });
+    }
+    // 3D 웹에서 열기
+    $("sheetOpen").href = webUrl(kind, i, rec.rev);
+    // 태그
+    var tags = tagList(kind === "p" ? P[i][3] : T[i][6]);
+    var tagBox = $("sheetTags");
+    if (tags.length) {
+      tagBox.hidden = false;
+      tagBox.innerHTML = tags.map(function (tg) { return '<button type="button" class="tag" data-act="tag" data-tag="' + esc(tg) + '">' + esc(tg) + "</button>"; }).join("");
+    } else { tagBox.hidden = true; tagBox.innerHTML = ""; }
+    // 메모 + 북마크
+    var bm = readBM(kind, i);
+    $("noteInput").value = bm ? bm.note : "";
+    syncDetailStar();
+    // 다음 / 이전 목록
+    var lim = 30;
+    var nextBox = $("nextList"), prevBox = $("prevList");
+    if (kind === "p") {
+      $("sectNext").textContent = "→ 여기서 이어지는 기술 (" + nextRefs.length + ")";
+      $("sectPrev").textContent = "← 여기로 오는 길 (" + prevRefs.length + ")";
+    } else {
+      $("sectNext").textContent = "→ 이 자세에서 이어지는 기술 (" + nextRefs.length + ")";
+      $("sectPrev").textContent = "← 이 자세로 오는 길 (" + prevRefs.length + ")";
+    }
+    nextBox.innerHTML = listBlock(nextRefs, "여기서 이어지는 동작이 없습니다.".replace("여기서", kind === "p" ? "여기서" : "이 자세에서"), lim);
+    prevBox.innerHTML = listBlock(prevRefs, "이 자세로 오는 동작 기록이 없습니다.", lim);
+    var sheet = $("sheet"); sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false");
+    sheet.scrollTop = 0;
+  }
+  function listBlock(refs, emptyText, lim) {
+    if (!refs.length) return '<div class="empty" style="padding:18px 16px">' + esc(emptyText) + "</div>";
+    var html = '<div class="rows">';
+    for (var k = 0; k < Math.min(lim, refs.length); k++) html += rowHtml(refs[k].kind, refs[k].i, { rev: refs[k].rev });
+    html += "</div>";
+    if (refs.length > lim) html += '<div class="count">외 ' + (refs.length - lim) + "개</div>";
+    return html;
+  }
+  function syncDetailStar() {
+    if (!state.detail) return;
+    var on = !!readBM(state.detail.kind, state.detail.i);
+    var b = $("sheetStar");
+    b.textContent = on ? "★" : "☆"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+    b.title = on ? "북마크 해제" : "북마크 저장";
+  }
+  function closeDetail() {
+    $("sheet").classList.remove("open"); $("sheet").setAttribute("aria-hidden", "true");
+    state.detail = null;
+    try { history.replaceState(null, "", "#"); } catch (e) {}
+  }
+  function toggleBookmark(kind, i) {
+    var cur = readBM(kind, i);
+    if (cur) {
+      // 메모가 있으면 함께 지워진다 — 확인 없이 지우되 되돌릴 수 없으므로 메모가 있으면 한 번 더 확인
+      if (cur.note && cur.note.trim()) {
+        var key = bmKey(kind, i);
+        if (toggleBookmark._lastKey === key && Date.now() - toggleBookmark._at < 2500) {
+          writeBM(kind, i, null);
+          toast("북마크와 메모를 삭제했습니다");
+        } else {
+          toggleBookmark._lastKey = key; toggleBookmark._at = Date.now();
+          toast("메모가 있어요. 한 번 더 누르면 삭제됩니다");
+          return;
+        }
+      } else { writeBM(kind, i, null); toast("북마크를 해제했습니다"); }
+    } else {
+      writeBM(kind, i, { note: "", at: Date.now() });
+      toast("★ 북마크에 저장했습니다");
+    }
+    refreshAll();
+  }
+  function saveNote(kind, i, note) {
+    var cur = readBM(kind, i);
+    if (!cur && !note) return;
+    writeBM(kind, i, { note: note, at: cur ? cur.at : Date.now() });
+    updateBmCount();
+  }
+
+  // ---------- 북마크 뷰 ----------
+  function renderBm() {
+    var list = allBookmarks();
+    var total = list.length;
+    var q = state.bmq.trim().toLowerCase();
+    var shown = list.filter(function (b) {
+      if (!q) return true;
+      var hay = (refName(b.kind, b.i) + " " + refEn(b.kind, b.i) + " " + b.note).toLowerCase();
+      var words = q.split(/\s+/).filter(Boolean);
+      for (var w = 0; w < words.length; w++) if (hay.indexOf(words[w]) < 0) return false;
+      return true;
+    });
+    $("bmInfo").textContent = total ? (q ? "북마크 " + total + "개 중 " + shown.length + "개" : "북마크 " + total + "개") : "";
+    var box = $("bmList");
+    if (!total) {
+      box.innerHTML = '<div class="empty">아직 북마크가 없습니다.<br>찾기에서 포지션이나 동작을 열고 ☆ 를 누르면 여기에 모입니다.</div>';
+      return;
+    }
+    if (!shown.length) { box.innerHTML = '<div class="empty">조건에 맞는 북마크가 없습니다.</div>'; return; }
+    var html = '<div class="rows">';
+    for (var k = 0; k < shown.length; k++) {
+      var b = shown[k];
+      var kl = b.kind === "t" ? (kindLabel("t", b.i) || "동작") : "포지션";
+      var sub = b.kind === "t" ? (T[b.i][2] != null ? P[T[b.i][2]][0] : "기록 없음") + " → " + (T[b.i][3] != null ? P[T[b.i][3]][0] : "기록 없음") : "포지션";
+      html += '<div class="row bm-row"><div class="row" role="button" tabindex="0" data-act="open" data-kind="' + b.kind + '" data-i="' + b.i + '" style="padding:0;min-height:0;flex:1">'
+        + '<span class="txt"><span class="nm">' + esc(refName(b.kind, b.i)) + '<span class="badge ' + (b.kind === "p" ? "pos" : "mov") + '">' + esc(kl) + "</span></span>"
+        + '<span class="en">' + esc(refEn(b.kind, b.i)) + "</span>"
+        + '<span class="sub">' + esc(sub) + "</span>"
+        + (b.note ? '<span class="bm-note">' + esc(b.note) + "</span>" : "")
+        + '<a class="bm-link" data-act="noop" href="' + webUrl(b.kind, b.i, false) + '" target="_blank" rel="noopener">3D 웹에서 열기 ↗</a>'
+        + "</span></div>" + starBtn(b.kind, b.i) + "</div>";
+    }
+    html += "</div>";
+    box.innerHTML = html;
+  }
+  function updateBmCount() {
+    var n = allBookmarks().length;
+    $("bmCount").textContent = n ? " " + n : "";
+  }
+
+  // ---------- 도복 색 뷰 ----------
+  function figSvg(gi, belt) {
+    return '<circle cx="60" cy="24" r="16" fill="#c7976f"/>'
+      + '<g stroke="rgba(0,0,0,.14)" stroke-width="1.5">'
+      + '<rect x="16" y="54" width="18" height="52" rx="9" fill="' + gi + '"/>'
+      + '<rect x="86" y="54" width="18" height="52" rx="9" fill="' + gi + '"/>'
+      + '<rect x="36" y="44" width="48" height="62" rx="16" fill="' + gi + '"/>'
+      + '<rect x="40" y="104" width="17" height="62" rx="8.5" fill="' + gi + '"/>'
+      + '<rect x="63" y="104" width="17" height="62" rx="8.5" fill="' + gi + '"/>'
+      + '<rect x="35" y="82" width="50" height="11" rx="4" fill="' + belt + '"/>'
+      + '<rect x="53" y="86" width="14" height="15" rx="3" fill="' + belt + '"/>'
+      + '</g>'
+      + '<path d="M50 45 L60 64 L70 45" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="3" stroke-linejoin="round"/>';
+  }
+  function renderGi() {
+    var s = giState();
+    $("fig0").innerHTML = figSvg(s.c[0], beltHex(s.b[0]));
+    $("fig1").innerHTML = figSvg(s.c[1], beltHex(s.b[1]));
+    $("cap0").textContent = "1번 선수 · " + colorName(s.c[0]);
+    $("cap1").textContent = "2번 선수 · " + colorName(s.c[1]);
+    $("giPresets").innerHTML = GI.presets.map(function (p) {
+      return '<button type="button" class="preset" data-act="gipreset" data-id="' + p[0] + '" aria-pressed="' + (s.preset === p[0] ? "true" : "false") + '"><span class="dots"><i style="background:' + p[2][0] + '"></i><i style="background:' + p[2][1] + '"></i></span>' + esc(p[1]) + "</button>";
+    }).join("");
+    $("giTabs").innerHTML = [0, 1].map(function (k) {
+      return '<button type="button" class="sw" data-act="gifighter" data-f="' + k + '" aria-pressed="' + (state.giFighter === k ? "true" : "false") + '"><i style="background:' + s.c[k] + '"></i>' + (k + 1) + "번 선수</button>";
+    }).join("");
+    $("giLabel").textContent = (state.giFighter + 1) + "번 선수 · 도복 색";
+    $("giColors").innerHTML = GI.colors.map(function (c) {
+      return '<button type="button" class="sw" data-act="gicolor" data-c="' + c[2] + '" aria-pressed="' + (s.c[state.giFighter] === c[2] ? "true" : "false") + '"><i style="background:' + c[2] + '"></i>' + esc(c[1]) + "</button>";
+    }).join("");
+    $("giBelts").innerHTML = GI.belts.map(function (b) {
+      return '<button type="button" class="sw" data-act="gibelt" data-b="' + b[0] + '" aria-pressed="' + (s.b[state.giFighter] === b[0] ? "true" : "false") + '"><i style="background:' + b[2] + '"></i>' + esc(b[1]) + "</button>";
+    }).join("");
+  }
+
+  // ---------- 탭 전환 ----------
+  var VIEWS = { browse: "viewBrowse", bm: "viewBm", gi: "viewGi" };
+  function setTab(tab) {
+    state.tab = tab;
+    ["tabBrowse", "tabBm", "tabGi"].forEach(function (id) {
+      var b = $(id); b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === tab));
+    });
+    Object.keys(VIEWS).forEach(function (k) { $(VIEWS[k]).hidden = k !== tab; });
+    if (tab === "bm") renderBm();
+    if (tab === "gi") renderGi();
+  }
+  function refreshAll() {
+    updateBmCount();
+    if (state.tab === "browse") renderBrowse();
+    else if (state.tab === "bm") renderBm();
+    else renderGi();
+    if (state.detail) syncDetailStar();
+  }
+
+  // ---------- 이벤트 ----------
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest("[data-act],[data-tab]") : null;
+    if (!t) return;
+    var act = t.getAttribute("data-act");
+    if (t.hasAttribute("data-tab")) { setTab(t.getAttribute("data-tab")); return; }
+    if (act === "noop") return;
+    if (act === "cat") { state.cat = t.getAttribute("data-cat"); state.limit = 40; renderBrowse(); return; }
+    if (act === "rec") { $("q").value = t.getAttribute("data-q"); state.q = $("q").value; state.cat = "all"; state.limit = 40; renderBrowse(); return; }
+    if (act === "more") { state.limit += 40; renderBrowse(); return; }
+    if (act === "star") { e.stopPropagation(); toggleBookmark(t.getAttribute("data-kind"), Number(t.getAttribute("data-i"))); return; }
+    if (act === "open") { openDetail(t.getAttribute("data-kind"), Number(t.getAttribute("data-i")), t.getAttribute("data-rev") === "1"); return; }
+    if (act === "tag") { state.q = t.getAttribute("data-tag"); $("q").value = state.q; state.cat = "all"; state.limit = 40; closeDetail(); setTab("browse"); renderBrowse(); return; }
+    if (act === "gipreset") {
+      var id = t.getAttribute("data-id"); var p = GI.presets.filter(function (x) { return x[0] === id; })[0];
+      if (!p) return;
+      setLS("gi:0", p[2][0]); setLS("gi:1", p[2][1]); setLS("gi:preset", id); renderGi(); toast("도복 프리셋: " + p[1]); return;
+    }
+    if (act === "gifighter") { state.giFighter = Number(t.getAttribute("data-f")); renderGi(); return; }
+    if (act === "gicolor") {
+      var c = t.getAttribute("data-c"); setLS("gi:" + state.giFighter, c); setLS("gi:preset", "custom");
+      renderGi(); toast((state.giFighter + 1) + "번 선수: " + colorName(c)); return;
+    }
+    if (act === "gibelt") {
+      var b = t.getAttribute("data-b"); setLS("gi:b" + state.giFighter, b); renderGi(); return;
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var t = e.target.closest ? e.target.closest('[data-act="open"]') : null;
+    if (t) { e.preventDefault(); openDetail(t.getAttribute("data-kind"), Number(t.getAttribute("data-i")), t.getAttribute("data-rev") === "1"); }
+  });
+  $("q").addEventListener("input", function () { state.q = this.value; state.limit = 40; renderBrowse(); });
+  $("bmq").addEventListener("input", function () { state.bmq = this.value; renderBm(); });
+  $("sheetBack").addEventListener("click", closeDetail);
+  $("sheetStar").addEventListener("click", function () { if (state.detail) toggleBookmark(state.detail.kind, state.detail.i); });
+  $("noteInput").addEventListener("input", function () { if (state.detail) saveNote(state.detail.kind, state.detail.i, this.value); });
+  window.addEventListener("hashchange", function () { parseHashAndOpen(); });
+
+  function parseHashAndOpen() {
+    var m = /^#?(p|t)\/(\d+)(r?)$/.exec(location.hash || "");
+    if (!m) return false;
+    var kind = m[1], i = Number(m[2]), rev = m[3] === "r";
+    if (kind === "p" && !P[i]) return false;
+    if (kind === "t" && !T[i]) return false;
+    openDetail(kind, i, rev);
+    return true;
+  }
+
+  // 초기화
+  $("webTop").href = WEB + "/";
+  $("webTop").addEventListener("click", function () {});
+  updateBmCount();
+  renderBrowse();
+  if (!parseHashAndOpen()) renderBrowse();
+  $("q").value = state.q;
+})();
+</script>
+</body>
+</html>

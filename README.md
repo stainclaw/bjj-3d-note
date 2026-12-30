@@ -36,6 +36,15 @@ python3 tools/ko/build_names_ko.py   # (선택) 이름 사전 재생성 → apps
 
 Vercel: 저장소 루트에 `vercel.json`이 있어 `pnpm build` → `apps/web/dist` 로 바로 배포됩니다.
 
+## 피클 미니앱 (`mini-app/`)
+
+같은 내용을 WebGL 없이 쓰는 오프라인 노트로도 만들었습니다(피클 미니앱 `주짓수 3D 노트`, id `e8657b75-57d2-4b1a-8670-856bf3451254`).
+
+- 소스: `mini-app/index.html` + `data.js`(약 170KB, 601 포지션·1,485 동작·161 태그·연결 관계) + `icon.svg`
+- `data.js` 는 `python3 tools/ko/build_mini_data.py` 로 다시 만듭니다 (`apps/web/public/graph.json` 필요, 미니앱 폴더 `/workspace/mini-apps/bjj-3d-note/` 로 출력)
+- 기능: 한국어 검색, 카테고리 12종, 연결 동작(→ 여기서 이어지는 기술 / ← 여기로 오는 길), 북마크·개인 메모(`localStorage` `bm:p:<n>`·`bm:t:<n>`), 도복 색 저장(`gi:0`,`gi:1`,`gi:b0`,`gi:b1`,`gi:preset`), 「3D 웹에서 열기」 링크
+- 「3D 웹에서 열기」 기준 주소는 `tools/ko/build_mini_data.py` 의 `WEB_BASE = "https://bjj-3d-note.vercel.app"` (Vercel 배포 도메인이 다르면 이 값만 바꿔 다시 만들고 `mini-app update`)
+
 ## 출처 · 라이선스
 
 - 동작 데이터: [GrappleMap](https://github.com/Eelis/GrappleMap) — public domain
