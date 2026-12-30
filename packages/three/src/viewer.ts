@@ -102,6 +102,9 @@ export class Viewer {
 
   private onPointerDown = () => { if (this.cameraMode === "directed" && this.studio === null) this.onGrab(); };
   private onResize = () => this.resize();
+  private resizeObserver: ResizeObserver | null = null;
+  private lastW = 0;
+  private lastH = 0;
 
   /**
    * `preserveDrawingBuffer` keeps the last frame readable from the canvas (toDataURL), at the
@@ -143,6 +146,11 @@ export class Viewer {
     this.setLook(this.look);
     canvas.addEventListener("pointerdown", this.onPointerDown);
     addEventListener("resize", this.onResize);
+    window.visualViewport?.addEventListener("resize", this.onResize);
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(this.onResize);
+      this.resizeObserver.observe(canvas);
+    }
     this.resize();
     this.renderer.setAnimationLoop(() => this.step(Math.min(this.clock.getDelta(), 0.1)));
   }
@@ -156,6 +164,9 @@ export class Viewer {
     this.renderer.setAnimationLoop(null);
     this.canvas.removeEventListener("pointerdown", this.onPointerDown);
     removeEventListener("resize", this.onResize);
+    window.visualViewport?.removeEventListener("resize", this.onResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.controls.dispose();
     const materials = new Set<THREE.Material>();
     this.scene.traverse((o) => {
@@ -463,6 +474,7 @@ export class Viewer {
     this.azimuth = saved.azimuth;
     this.target = saved.target;
     this.camera.aspect = saved.aspect;
+    this.camera.updateProjectionMatrix();
     if (this.sticks) this.sticks.visible = saved.sticks;
     return out;
   }
@@ -537,8 +549,21 @@ export class Viewer {
     this.resize();
   }
 
+  private syncViewport() {
+    const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight;
+    if (cw <= 0 || ch <= 0) return;
+    const dpr = this.renderer.getPixelRatio();
+    const bw = Math.round(cw * dpr), bh = Math.round(ch * dpr);
+    if (cw !== this.lastW || ch !== this.lastH || this.canvas.width !== bw || this.canvas.height !== bh || Math.abs(this.camera.aspect - cw / ch) > 0.005) {
+      this.resize();
+    }
+  }
+
   private resize() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    if (!w || !h) return;
+    this.lastW = w;
+    this.lastH = h;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     if (this.shift) this.camera.setViewOffset(w, h, -this.shift, 0, w, h);
@@ -616,6 +641,7 @@ export class Viewer {
       const s = this.metrics.get(kind).glowPoint(l[player], side).project(this.camera);
       joint = { x: ((s.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - s.y) / 2) * this.canvas.clientHeight };
     }
+    this.syncViewport();
     this.renderer.render(this.scene, this.camera);
     this.onFrame({ time: this.time, last: this.last, reading, joint, impact: envelope, impactStart });
   }
@@ -640,6 +666,7 @@ export class Viewer {
     this.key.target.position.set(0, 0.9, 0);
     this.key.position.set(1.5, 4.9, 2);
     this.controls.update();
+    this.syncViewport();
     this.renderer.render(this.scene, this.camera);
   }
 
