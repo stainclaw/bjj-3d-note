@@ -117,7 +117,7 @@ export class Viewer {
     for (const d of [...builtinLooks, ...(options.looks ?? [])]) this.looks.set(d.id, d);
     this.belts = { ...BELT_COLORS, ...options.belts };
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: options.preserveDrawingBuffer ?? true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.scene.background = new THREE.Color("#0e1726");
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
@@ -552,7 +552,7 @@ export class Viewer {
   private syncViewport() {
     const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight;
     if (cw <= 0 || ch <= 0) return;
-    const dpr = this.renderer.getPixelRatio();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const bw = Math.round(cw * dpr), bh = Math.round(ch * dpr);
     if (cw !== this.lastW || ch !== this.lastH || this.canvas.width !== bw || this.canvas.height !== bh || Math.abs(this.camera.aspect - cw / ch) > 0.005) {
       this.resize();
@@ -564,6 +564,8 @@ export class Viewer {
     if (!w || !h) return;
     this.lastW = w;
     this.lastH = h;
+    // Follow the screen density again (an iPad's display zoom or a browser zoom changes it): up to 2× for a crisp canvas.
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     if (this.shift) this.camera.setViewOffset(w, h, -this.shift, 0, w, h);

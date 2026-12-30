@@ -205,6 +205,8 @@ function styleKey() {
 function applySettings() {
   refreshers.forEach((r) => r());
   document.documentElement.dataset.theme = settings.theme;
+  // The status bar area on iOS/iPadOS standalone takes this colour (dark navy or the light page grey).
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", settings.theme === "dark" ? "#0e1726" : "#eef1f5");
   panelUi.setTheme(settings.theme === "dark" ? "☾" : "☀", `${t("theme")}: ${settings.theme === "dark" ? t("themeDark") : t("themeLight")}`);
   if (shownPlace !== settings.place + settings.theme) { viewer.setEnvironment(settings.place, settings.theme); shownPlace = settings.place + settings.theme; }
   if (viewer.look !== settings.look) viewer.setLook(settings.look);
