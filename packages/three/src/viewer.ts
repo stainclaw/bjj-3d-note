@@ -36,8 +36,8 @@ export interface Frame {
   impactStart: boolean;
 }
 
-/** What a fighter can be given: thickness and belt. */
-export interface Style { build: number; belt: Belt }
+/** What a fighter can be given: thickness, belt and (bjj-3d-note) gi colour. */
+export interface Style { build: number; belt: Belt; color?: string }
 
 interface Fighter {
   mannequin: Mannequin;
@@ -185,13 +185,18 @@ export class Viewer {
     if (this.sticks) this.sticks.visible = on;
   }
 
-  /** A fighter's thickness and belt. */
+  /** A fighter's thickness, belt and colour. */
   setStyle(i: number, style: Style) {
     const f = this.fighters[i];
-    if (f.style.belt !== style.belt) f.paints = {};
+    if (f.style.belt !== style.belt || f.style.color !== style.color) f.paints = {};
     f.style = { ...style };
     f.mannequin.build = style.build;
     this.setLook(this.look);
+  }
+
+  /** The colour a fighter is drawn in (its own, or the built-in amber/blue). */
+  colorOf(i: number): string {
+    return this.fighters[i]?.style.color ?? COLORS[i];
   }
 
   /** Puts the fighters somewhere else: a mat, a gym, a studio or the dark grid. */
@@ -222,7 +227,8 @@ export class Viewer {
     this.fighters.forEach((f, i) => {
       f.uniforms.onLight.value = onLight ? 1 : 0;
       const def = this.looks.get(look) ?? this.looks.get("solid")!;
-      f.mannequin.paint((f.paints[look] ??= def.paint(COLORS[i], f.uniforms, this.belts[f.style.belt] ?? this.belts.white, onLight)));
+      const color = f.style.color ?? COLORS[i];
+      f.mannequin.paint((f.paints[look] ??= def.paint(color, f.uniforms, this.belts[f.style.belt] ?? this.belts.white, onLight)));
       f.mannequin.shadows = def.shadows ?? true;
     });
   }

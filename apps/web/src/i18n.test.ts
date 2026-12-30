@@ -19,11 +19,11 @@ test("every language has every English key", () => {
   }
 });
 
-test("pt-BR is the default, and an unknown language falls back to it", () => {
-  assert.equal(currentLang(), "pt-BR");
+test("Korean is the default, and an unknown language falls back to it", () => {
+  assert.equal(currentLang(), "ko");
   setLang("xx");
-  assert.equal(currentLang(), "pt-BR");
-  assert.deepEqual(root, { lang: "pt-BR", dir: "ltr" });
+  assert.equal(currentLang(), "ko");
+  assert.deepEqual(root, { lang: "ko", dir: "ltr" });
 });
 
 test("Arabic is written right to left", () => {

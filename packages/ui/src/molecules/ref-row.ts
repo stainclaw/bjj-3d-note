@@ -1,11 +1,14 @@
 // Molecule: one row of the panel's lists: a picture of where it ends, the name, the
 // submission badge, a line saying what it is. A row that continues the fight shows →.
+// (bjj-3d-note) shows the original English name small and a ★ when the item is bookmarked.
 import { kindBadge } from "../atoms/badge.ts";
 import { el } from "../dom.ts";
 
 export interface RefRowProps {
   href: string;
   title: string;
+  /** English original, small under the name. */
+  titleSub?: string | null;
   picture: HTMLElement;
   kind?: string | null;
   sub?: string;
@@ -13,6 +16,8 @@ export interface RefRowProps {
   chain?: boolean;
   /** It is what is on screen. */
   here?: boolean;
+  /** Saved in the user's bookmarks. */
+  starred?: boolean;
   onClick?: () => void;
 }
 
@@ -20,7 +25,10 @@ export function refRow(p: RefRowProps): HTMLLIElement {
   const a = el("a", { href: p.href },
     el("span", { className: "pic" }, p.picture),
     el("span", { className: "text" },
-      el("span", { className: "main" }, p.title, p.chain ? el("span", { className: "go" }, "→") : null),
+      el("span", { className: "main" },
+        el("span", { className: "name-text" }, p.title, p.chain ? el("span", { className: "go" }, "→") : null),
+        p.starred ? el("span", { className: "star-mark", title: "★" }, "★") : null),
+      p.titleSub ? el("span", { className: "orig" }, p.titleSub) : null,
       p.kind ? kindBadge(p.kind) : null,
       p.sub ? el("span", { className: "sub" }, p.sub) : null));
   if (p.here) a.classList.add("here");

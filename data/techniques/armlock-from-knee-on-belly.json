@@ -3,7 +3,8 @@
   "reviewed": false,
   "names": {
     "en": "Armbar from knee on belly",
-    "pt-BR": "Chave de braço do joelho na barriga"
+    "pt-BR": "Chave de braço do joelho na barriga",
+    "ko": "니 온 벨리에서 암바"
   },
   "source": {
     "grapplemap_line": 14237,
@@ -15,28 +16,32 @@
       "frame": 0,
       "text": {
         "en": "Knee on belly; the opponent pushes with the near arm.",
-        "pt-BR": "Joelho na barriga; o adversário empurra com o braço de perto."
+        "pt-BR": "Joelho na barriga; o adversário empurra com o braço de perto.",
+        "ko": "니 온 벨리. 상대가 가까운 쪽 팔로 밀어냄."
       }
     },
     {
       "frame": 3,
       "text": {
         "en": "Trap the arm and step the far leg around the head.",
-        "pt-BR": "Prenda o braço e passe a perna de longe em volta da cabeça."
+        "pt-BR": "Prenda o braço e passe a perna de longe em volta da cabeça.",
+        "ko": "팔을 트랩하고 먼 쪽 다리를 머리 둘레로 넘김."
       }
     },
     {
       "frame": 6,
       "text": {
         "en": "Sit close to the shoulder and fall back.",
-        "pt-BR": "Sente perto do ombro e caia para trás."
+        "pt-BR": "Sente perto do ombro e caia para trás.",
+        "ko": "어깨에 바짝 붙어 앉아 뒤로 넘어짐."
       }
     },
     {
       "frame": 8,
       "text": {
         "en": "Knees together, thumb up, hips rise against the elbow.",
-        "pt-BR": "Joelhos fechados, polegar para cima, quadril sobe contra o cotovelo."
+        "pt-BR": "Joelhos fechados, polegar para cima, quadril sobe contra o cotovelo.",
+        "ko": "무릎을 붙이고, 엄지를 위로, 힙으로 팔꿈치를 밀어 올림."
       }
     }
   ]

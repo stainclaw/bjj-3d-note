@@ -7,8 +7,11 @@ import { BELT_COLORS, type BuiltinBelt, type Paint } from "./mannequin.ts";
 
 /** A look's id: one of the built-ins, or any id a `LookDef` adds. */
 export type Look = string;
-export type BuiltinLook = "solid" | "wood" | "hologram";
-export const LOOKS: BuiltinLook[] = ["solid", "wood", "hologram"];
+export type BuiltinLook = "solid" | "gi" | "wood" | "hologram";
+export const LOOKS: BuiltinLook[] = ["solid", "gi", "wood", "hologram"];
+
+/** Skin colour of the joints in the "gi" look (the cloth takes the fighter's colour). */
+export const GI_SKIN = "#c7976f";
 
 export const TENSION_COLOR = new THREE.Color("#ff3355");
 

@@ -1,0 +1,17 @@
+{
+  "name": "주짓수 3D 노트",
+  "short_name": "주짓수 3D",
+  "description": "GrappleMap 기반 한국어 주짓수 3D 노트 — 기술 북마크·개인 메모·도복 색 커스터마이즈",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e1726",
+  "theme_color": "#0e1726",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

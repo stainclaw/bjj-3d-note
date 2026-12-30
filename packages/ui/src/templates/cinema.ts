@@ -11,6 +11,8 @@ export interface CinemaParts {
   onMenu: () => void;
   titleCard: HTMLElement;
   camChip: HTMLElement;
+  /** Extra floating controls beside ⚙ (bjj-3d-note: the gi colour quick toggle). */
+  topExtras?: HTMLElement[];
   settingsButton: HTMLElement;
   settings: HTMLElement;
   oss: HTMLElement;
@@ -27,7 +29,7 @@ export function cinema(p: CinemaParts): Cinema {
   const stage = el("main", { id: "stage" },
     canvas,
     el("div", { className: "top-left" }, button({ label: p.menuLabel, kind: "float", id: "menu", onClick: p.onMenu }), p.titleCard),
-    el("div", { className: "top-right" }, p.camChip, p.settingsButton, p.settings),
+    el("div", { className: "top-right" }, p.camChip, ...(p.topExtras ?? []), p.settingsButton, p.settings),
     el("div", { id: "vignette" }),
     p.oss,
     p.attention,

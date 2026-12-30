@@ -3,7 +3,8 @@
   "reviewed": false,
   "names": {
     "en": "Armbar setup from closed guard",
-    "pt-BR": "Montagem da chave de braço da guarda fechada"
+    "pt-BR": "Montagem da chave de braço da guarda fechada",
+    "ko": "클로즈드 가드에서 암바 셋업"
   },
   "source": {
     "grapplemap_line": 5658,
@@ -15,33 +16,38 @@
       "frame": 0,
       "text": {
         "en": "Closed guard, opponent at a distance.",
-        "pt-BR": "Guarda fechada, adversário afastado."
+        "pt-BR": "Guarda fechada, adversário afastado.",
+        "ko": "클로즈드 가드, 상대가 거리를 두고 앉아 있음."
       }
     },
     {
       "frame": 2,
       "text": {
         "en": "Control the arm and turn the hips to that side.",
-        "pt-BR": "Controle o braço e gire o quadril para o lado dele."
+        "pt-BR": "Controle o braço e gire o quadril para o lado dele.",
+        "ko": "팔을 컨트롤하고 그쪽으로 힙을 돌림."
       }
     },
     {
       "frame": 4,
       "text": {
         "en": "Leg over the head, knees together.",
-        "pt-BR": "Perna por cima da cabeça, joelhos fechados."
+        "pt-BR": "Perna por cima da cabeça, joelhos fechados.",
+        "ko": "다리를 머리 위로 넘기고, 무릎을 붙임."
       }
     },
     {
       "frame": 6,
       "text": {
         "en": "Leg over, hips turned: the lock is set, not finished.",
-        "pt-BR": "Perna por cima, quadril girado: a chave está montada, não finalizada."
+        "pt-BR": "Perna por cima, quadril girado: a chave está montada, não finalizada.",
+        "ko": "다리를 넘기고 힙을 돌리면: 락은 걸렸지만 아직 피니시는 아님."
       }
     }
   ],
   "note": {
     "en": "GrappleMap's transition stops at the setup (elbow still bent about 50°); the finish is not in the data.",
-    "pt-BR": "A transição do GrappleMap para na montagem (cotovelo ainda dobrado, cerca de 50°); a finalização não está nos dados."
+    "pt-BR": "A transição do GrappleMap para na montagem (cotovelo ainda dobrado, cerca de 50°); a finalização não está nos dados.",
+    "ko": "GrappleMap의 동작은 셋업에서 멈춥니다(팔꿈치가 아직 약 50° 굽어 있음). 피니시는 데이터에 없습니다."
   }
 }

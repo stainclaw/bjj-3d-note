@@ -14,3 +14,7 @@ packages/data/.cache/
 apps/storybook/dist/
 storybook-static/
 .vite/
+
+# Korean tools scratch
+tools/ko/.verify/
+tools/ko/tools-ko-*.png

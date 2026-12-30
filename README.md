@@ -1,3 +1,51 @@
+# 🥋 주짓수 3D 노트 (BJJ 3D Note)
+
+> **[matheusmota-dev-br/bjj3d](https://github.com/matheusmota-dev-br/bjj3d)** (MIT · Apache-2.0)를 바탕으로 만든
+> **영진 님 전용 한국어 주짓수 3D 노트**입니다. GrappleMap(public domain)의 **601개 포지션 · 1,485개 전환 동작**을
+> 두 3D 마네킹으로 보여 주고, 한국어 이름·기술 북마크·개인 메모·도복 색 커스터마이즈를 더했습니다.
+
+## 이 버전에서 더한 것
+
+- **한국어 UI + 이름 사전**: 앱이 한국어로 열립니다(다른 언어 선택 가능). 601개 포지션과 1,485개 전환
+  이름을 한국어 주짓수 용어로 번역해(`apps/web/src/names-ko.json`, 빌더 `tools/ko/build_names_ko.py`)
+  제목·목록·검색에 한국어를 크게, 영어 원문을 작게 함께 보여 줍니다. 검색은 한글·영어 이름과 태그를 모두 찾습니다.
+  - 핵심 용어: 클로즈드 가드 · 하프 가드 · 딥 하프 · 버터플라이 · 사이드 컨트롤 · 마운트 · 백 컨트롤 · 터틀 ·
+    니 온 벨리 · 노스사우스 · 니 슬라이스 · 레그 드래그 · 암 드래그 · 힙 이스케이프 · 새우 이스케이프 · 암바 ·
+    키무라 · 오모플라타 · 트라이앵글 · 길로틴 · 다르스 · 힐 훅 · 니바 · 리어 네이키드 초크 · 스윕 등.
+- **기술 북마크 + 개인 메모**: 현재 보고 있는 포지션(`#p/<n>`)·동작(`#t/<n>`)을 제목 카드의 ☆ 또는
+  패널의 `☆ 북마크` 버튼으로 원클릭 저장(★ 저장됨). 카드 안의 `개인 메모`에 연습 포인트·관장님 피드백을
+  적을 수 있고, 왼쪽 패널의 **★ 북마크** 탭에서 모아 보고 필터하며 **JSON 내보내기/가져오기**할 수 있습니다.
+  브라우저 `localStorage`(`bjj3d.bookmarks.v1`)에 저장됩니다.
+- **추천 검색 칩**: 클로즈드 가드 · 암 드래그 · 힙 이스케이프 · 새우 이스케이프 · 암바 · 트라이앵글 ·
+  버터플라이 스윕 · 키무라 · 오모플라타 · 니 슬라이스.
+- **도복 색 커스터마이즈 (Gi colour)**:
+  - 새 `도복` 룩: 몸통=도복 색, 관절·이음새=피부 톤, 띠=벨트 색.
+  - 프리셋: 기본(앰버·파랑) / 파란 도복·흰 도복 / 검정 도복·흰 도복 / 다크 스튜디오(회색·흰색) / 네이비 도복·흰 도복.
+  - 선수별 도복 색(흰·파랑·검정·네이비·회색·앰버·하늘)과 벨트 색(흰·파랑·보라·갈색·검정) 선택.
+  - 바꾸는 곳: ⚙ 설정의 `도복 색` 줄, 우상단 `🎽` 빠른 토글(누를 때마다 다음 프리셋), 선수 꾸미기(🧍) 화면.
+  - 3D 메시·강체 배치는 그대로 두고 재질 색만 바꿉니다(관통·왜곡 없음).
+- **PWA**: `manifest.json`, `apple-touch-icon.png`, `icon-192/512.png` 로 아이폰 홈 화면에 추가할 수 있습니다.
+
+## 빌드 · 배포
+
+```bash
+pnpm install
+pnpm build        # apps/web/public/graph.json 생성(약 46초) + tsc + vite → apps/web/dist
+python3 tools/ko/build_names_ko.py   # (선택) 이름 사전 재생성 → apps/web/src/names-ko.json
+```
+
+Vercel: 저장소 루트에 `vercel.json`이 있어 `pnpm build` → `apps/web/dist` 로 바로 배포됩니다.
+
+## 출처 · 라이선스
+
+- 동작 데이터: [GrappleMap](https://github.com/Eelis/GrappleMap) — public domain
+- 3D 뷰어·UI·데이터 파이프라인: [matheusmota-dev-br/bjj3d](https://github.com/matheusmota-dev-br/bjj3d) — MIT / Apache-2.0 (원문 `LICENSE-MIT`, `LICENSE-APACHE` 유지)
+- 한국어 사전·번역·북마크·메모·도복 색 수정: 이 저장소
+
+---
+
+아래는 원본 bjj3d README입니다.
+
 ![bjj3d: jiu-jitsu positions and transitions in 3D, with the load on the attacked joint](docs/banner.png)
 
 # bjj3d

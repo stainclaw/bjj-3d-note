@@ -6,10 +6,12 @@ import {
   attention, button, cinema, customizer as customizerDrawer, el, eyebrow, filmstrip, helpDialog, nowCard as nowCardView,
   optionChoice, optionToggle, oss, panel as panelView, refList, refRow, segmented, settingsMenu, slider, swatchChoices, tabs, titleCard,
 } from "@bjj3d/ui";
-import { currentLang, kindName, langName, LANGS, measureLabel, pick, risk, setLang, t } from "./i18n.ts";
+import { currentLang, kindName, koName, koTag, langName, LANGS, measureLabel, pick, risk, setLang, t } from "./i18n.ts";
 
 /** Reloads the page. An object so tests can replace it: location.reload itself cannot be. */
 export const page = { reload: location.reload.bind(location) };
+
+type Key = Parameters<typeof t>[0];
 
 // --- settings kept per viewer (they only make the page nicer; it works without them)
 
@@ -19,13 +21,35 @@ const SETTINGS_KEY = "bjj3d.settings.v2";
 const OLD_SETTINGS_KEY = "bjj-3d.settings.v2";
 const prefersDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 const settings = {
-  lang: "pt-BR", theme: (prefersDark ? "dark" : "light") as Theme, place: "mat" as Place,
-  look: "solid" as Look, camera: "directed" as Camera, eyesOf: "1", speed: 1, show: "both",
+  lang: "ko", theme: (prefersDark ? "dark" : "light") as Theme, place: "mat" as Place,
+  look: "gi" as Look, camera: "directed" as Camera, eyesOf: "1", speed: 1, show: "both",
   loop: false, mirror: false, degrees: false, impact: true, oss: true, helpSeen: false,
   fighters: [] as Partial<Style>[],
+  /** Which gi colour preset was picked last ("custom" after a single colour is chosen). */
+  giPreset: "blueWhite",
 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(OLD_SETTINGS_KEY) ?? "{}")); } catch { /* private mode */ }
 const save = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* ignore */ } };
+
+// --- gi colours: presets for both fighters, single colours for each (bjj-3d-note)
+
+const GI_COLORS: { id: string; labelKey: Key; color: string }[] = [
+  { id: "white", labelKey: "colorWhite", color: "#eef0ea" },
+  { id: "blue", labelKey: "colorBlue", color: "#2457b8" },
+  { id: "black", labelKey: "colorBlack", color: "#20242c" },
+  { id: "navy", labelKey: "colorNavy", color: "#1c2c52" },
+  { id: "grey", labelKey: "colorGrey", color: "#7c8490" },
+  { id: "amber", labelKey: "colorAmber", color: "#f2b544" },
+  { id: "sky", labelKey: "colorSky", color: "#5fb4ff" },
+];
+const GI_PRESETS: { id: string; labelKey: Key; shortKey: Key; colors: [string, string] }[] = [
+  { id: "default", labelKey: "presetDefault", shortKey: "giDefault", colors: ["#f2b544", "#5fb4ff"] },
+  { id: "blueWhite", labelKey: "presetBlueWhite", shortKey: "giBlueWhite", colors: ["#2457b8", "#eef0ea"] },
+  { id: "blackWhite", labelKey: "presetBlackWhite", shortKey: "giBlackWhite", colors: ["#20242c", "#eef0ea"] },
+  { id: "dark", labelKey: "presetDark", shortKey: "giDark", colors: ["#7c8490", "#f2f2f2"] },
+  { id: "navyWhite", labelKey: "presetNavyWhite", shortKey: "giNavyWhite", colors: ["#1c2c52", "#eef0ea"] },
+];
+const hexOk = (s: unknown): s is string => typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s);
 
 // --- boot
 
@@ -42,9 +66,9 @@ function seg<V extends string | number>(items: [V, string][], get: () => V, set:
   refreshers.push(s.refresh);
   return s.element;
 }
-const looks: [Look, string][] = [["solid", t("lookSolid")], ["wood", t("lookWood")], ["hologram", t("lookHologram")]];
+const looks: [Look, string][] = [["solid", t("lookSolid")], ["gi", t("lookGi")], ["wood", t("lookWood")], ["hologram", t("lookHologram")]];
 // Older saved settings may name a look or camera that no longer exists.
-if (!looks.some(([l]) => l === settings.look)) settings.look = "solid";
+if (!looks.some(([l]) => l === settings.look)) settings.look = "gi";
 if (!["directed", "free", "side", "top", "eyes"].includes(settings.camera)) settings.camera = "directed";
 const places: [Place, string][] = [["mat", t("envMat")], ["gym", t("envGym")], ["studio", t("envStudio")], ["night", t("envNight")]];
 const cameras: [Camera, string][] = [["directed", t("camDirected")], ["free", t("camFree")], ["side", t("camSide")], ["top", t("camTop")], ["eyes", t("camEyes")]];
@@ -61,6 +85,14 @@ function choice(label: string, hint: string, items: [string, string][], get: () 
   return o.element;
 }
 
+/** 🎽 quick toggle: cycles through the gi presets one tap at a time. */
+const giQuick = el("button", { type: "button", id: "gi-btn", className: "float-btn gi-quick", title: t("giCycleHint"), "aria-label": t("giCycleHint") });
+function updateGiQuick() {
+  giQuick.replaceChildren(
+    el("span", { className: "dots" }, el("i", { style: `background:${styles[0].color}` }), el("i", { style: `background:${styles[1].color}` })),
+    "🎽");
+}
+
 const fightersBtn = button({ label: `🧍 ${t("fighters")}`, id: "fighters-btn" });
 const helpBtn = button({ label: "?", id: "help-btn", round: true });
 const settingsUi = settingsMenu({
@@ -71,12 +103,16 @@ const settingsUi = settingsMenu({
     { id: "place", label: t("environment"), control: seg(places, () => settings.place, (v) => (settings.place = v), "place") },
     { id: "camera", label: t("camera"), control: seg(cameras, () => settings.camera, (v) => (settings.camera = v), "camera") },
     { id: "speed", label: t("speed"), control: seg<number>([[0.25, "¼×"], [0.5, "½×"], [1, "1×"]], () => settings.speed, (v) => (settings.speed = v), "speed") },
+    {
+      id: "gi", label: t("giColor"),
+      control: seg<string>(GI_PRESETS.map((p) => [p.id, t(p.shortKey)]), () => settings.giPreset, (v) => setPreset(v), "gi-preset"),
+    },
   ],
   options: [
     toggle("loop", t("optLoop"), t("optLoopHint")),
     toggle("mirror", t("optMirror"), t("optMirrorHint")),
-    choice(t("optShow"), t("optShowHint"), [["both", t("both")], ["0", t("amber")], ["1", t("blue")]], () => settings.show, (v) => (settings.show = v)),
-    choice(t("optEyes"), t("optEyesHint"), [["0", t("amber")], ["1", t("blue")]], () => settings.eyesOf, (v) => (settings.eyesOf = v)),
+    choice(t("optShow"), t("optShowHint"), [["both", t("both")], ["0", t("fighter1")], ["1", t("fighter2")]], () => settings.show, (v) => (settings.show = v)),
+    choice(t("optEyes"), t("optEyesHint"), [["0", t("fighter1")], ["1", t("fighter2")]], () => settings.eyesOf, (v) => (settings.eyesOf = v)),
     toggle("oss", t("optOss"), t("optOssHint")),
     toggle("impact", t("optImpact"), t("optImpactHint")),
     toggle("degrees", t("optDegrees"), t("optDegreesHint")),
@@ -87,7 +123,7 @@ const settingsPanel = settingsUi.panel;
 
 const panelUi = panelView({
   icon: "favicon.svg",
-  name: "bjj3d",
+  name: t("appName"),
   searchPlaceholder: t("search"),
   about: t("about"),
   languages: LANGS.map((l) => ({ value: l, label: langName(l) })),
@@ -114,7 +150,7 @@ const ring = attention();
 const drawer = customizerDrawer({ title: t("customize"), done: t("done"), onDone: () => setDrawer(false) });
 const help = helpDialog({
   title: t("helpTitle"),
-  steps: (["help1", "help2", "help3", "help4"] as const).map((k) => t(k)),
+  steps: (["help1", "help2", "help3", "help4", "help5"] as const).map((k) => t(k)),
   video: { label: `▶ ${t("demoVideo")}`, href: "https://youtu.be/yeQPuzHseZg" },
   ok: t("helpOk"),
   onOk: () => { help.hidden = true; settings.helpSeen = true; save(); if (viewer.last > 0 && settings.oss) startOss(); },
@@ -127,6 +163,7 @@ const screen = cinema({
   onMenu: () => document.body.classList.toggle("open"),
   titleCard: card.element,
   camChip: seg(cameras.slice(0, 2), () => settings.camera, (v) => (settings.camera = v), "camchip", "glass"),
+  topExtras: [giQuick],
   settingsButton: settingsUi.button,
   settings: settingsPanel,
   oss: ossUi.element,
@@ -146,6 +183,10 @@ const file = db.file;
 viewer.onGrab = () => { settings.camera = "free"; changed(); };
 
 let shownPlace = "", shownLook = "";
+let stripKey = "";
+function styleKey() {
+  return [settings.look, settings.place, settings.theme, settings.mirror ? 1 : 0, styles[0].color, styles[1].color, styles[0].belt, styles[1].belt].join("|");
+}
 function applySettings() {
   refreshers.forEach((r) => r());
   document.documentElement.dataset.theme = settings.theme;
@@ -159,28 +200,52 @@ function applySettings() {
   viewer.setMirrored(settings.mirror);
   const mode: CameraMode = settings.camera === "eyes" ? (settings.eyesOf === "0" ? "eyes0" : "eyes1") : settings.camera;
   if (viewer.cameraMode !== mode) viewer.setCamera(mode);
-  // The filmstrip shows the fighters as they look now.
-  if (shownLook && shownLook !== settings.look + settings.place + settings.theme + settings.mirror) renderStrip();
-  shownLook = settings.look + settings.place + settings.theme + settings.mirror;
+  // The filmstrip shows the fighters as they look now (look, place, gi and belt).
+  const key = styleKey();
+  if (stripKey && stripKey !== key) { stripKey = key; renderStrip(); }
 }
 function changed() { save(); applySettings(); }
 
-// --- customizing the fighters: thickness and belt, on a screen of their own
+// --- customizing the fighters: thickness, belt and gi colour, on a screen of their own
 
 const BUILD: [number, number] = [0.85, 1.2];
-const defaultStyle = (): Style => ({ build: 1, belt: "white" });
+const defaultStyle = (i: number): Style => ({ build: 1, belt: "white", color: COLORS[i] });
+const startPreset = GI_PRESETS.find((p) => p.id === settings.giPreset);
 const styles: Style[] = [0, 1].map((i) => {
   const saved = settings.fighters[i] ?? {};
   const build = typeof saved.build === "number" ? Math.min(BUILD[1], Math.max(BUILD[0], saved.build)) : 1;
   const belt = BELTS.includes(saved.belt as BuiltinBelt) ? (saved.belt as BuiltinBelt) : "white";
-  return { build, belt };
+  const color = hexOk(saved.color) ? saved.color : startPreset?.colors[i] ?? COLORS[i];
+  return { build, belt, color };
 });
 function applyStyle(i: number) {
   viewer.setStyle(i, styles[i]);
   settings.fighters[i] = styles[i];
   save();
+  updateGiQuick();
+  applySettings();
+}
+/** Applies a gi preset to both fighters. */
+function setPreset(id: string) {
+  const p = GI_PRESETS.find((x) => x.id === id);
+  if (!p) return;
+  settings.giPreset = id;
+  styles[0].color = p.colors[0];
+  styles[1].color = p.colors[1];
+  viewer.setStyle(0, styles[0]);
+  viewer.setStyle(1, styles[1]);
+  settings.fighters = styles.map((s) => ({ ...s }));
+  save();
+  updateGiQuick();
+  changed();
+  if (!drawer.element.hidden) renderCustomizer();
 }
 styles.forEach((_, i) => applyStyle(i));
+updateGiQuick();
+giQuick.onclick = () => {
+  const idx = GI_PRESETS.findIndex((p) => p.id === settings.giPreset);
+  setPreset(GI_PRESETS[(idx + 1) % GI_PRESETS.length].id);
+};
 
 // The customizing screen shows the fighter standing, in GrappleMap's "staredown".
 const standing = file.positions.findIndex((p) => p.name === "staredown");
@@ -197,7 +262,7 @@ const setDrawer = (open: boolean) => {
   if (open) { wasPlaying = viewer.playing; viewer.playing = false; renderCustomizer(); }
   viewer.setViewShift(open ? -customizer.offsetWidth / 2 : 0);
   viewer.setStudio(open ? czFighter : null);
-  if (!open) viewer.playing = wasPlaying;
+  if (!open) { viewer.playing = wasPlaying; applySettings(); }
 };
 fightersBtn.onclick = () => setDrawer(customizer.hidden);
 let czFighter = 0;
@@ -206,27 +271,44 @@ function renderCustomizer() {
   const a = styles[czFighter];
   drawer.tabs.replaceWith(drawer.tabs = tabs({
     id: "cz-tabs",
-    items: [0, 1].map((i) => ({ value: i, label: i === 0 ? t("amber") : t("blue"), color: COLORS[i] })),
+    items: [0, 1].map((i) => ({ value: i, label: i === 0 ? t("fighter1") : t("fighter2"), color: styles[i].color ?? COLORS[i] })),
     value: czFighter,
     onPick: (i) => { czFighter = i; viewer.setStudio(i); renderCustomizer(); },
   }));
   const BELT_LABEL = { white: "beltWhite", blue: "beltBlue", purple: "beltPurple", brown: "beltBrown", black: "beltBlack" } as const;
   const reset = button({
     label: t("reset"),
-    onClick: () => { styles[czFighter] = defaultStyle(); applyStyle(czFighter); renderCustomizer(); viewer.focusStudio("body"); },
+    onClick: () => { styles[czFighter] = defaultStyle(czFighter); settings.giPreset = "custom"; applyStyle(czFighter); renderCustomizer(); viewer.focusStudio("body"); },
   });
+  const presetButtons = GI_PRESETS.map((p) => {
+    const b = el("button", { type: "button", "aria-pressed": String(settings.giPreset === p.id), "data-preset": p.id },
+      el("span", { className: "dots" }, el("i", { style: `background:${p.colors[0]}` }), el("i", { style: `background:${p.colors[1]}` })),
+      t(p.labelKey));
+    b.onclick = () => { setPreset(p.id); viewer.focusStudio("body"); };
+    return b;
+  });
+  const colorChoices = swatchChoices({
+    items: GI_COLORS.map((c) => ({ value: c.color, label: t(c.labelKey), color: c.color })),
+    value: hexOk(a.color) ? a.color : COLORS[czFighter],
+    onPick: (color) => { a.color = color; settings.giPreset = "custom"; applyStyle(czFighter); renderCustomizer(); viewer.focusStudio("body"); },
+  });
+  colorChoices.id = "gi-colors";
   drawer.body.replaceChildren(
-    el("h3", {}, t("body")),
-    slider({
-      label: t("thickness"), min: BUILD[0], max: BUILD[1], step: 0.01, value: a.build, ends: [t("buildThin"), t("buildStrong")],
-      onFocus: () => viewer.focusStudio("body" as StudioFocus),
-      onInput: (v) => { viewer.focusStudio("body"); a.build = v; applyStyle(czFighter); },
-    }),
+    el("h3", {}, t("giPreset")),
+    el("div", { className: "gi-presets", id: "gi-presets" }, ...presetButtons),
+    el("h3", {}, `${czFighter === 0 ? t("fighter1") : t("fighter2")} · ${t("giColor")}`),
+    colorChoices,
     el("h3", {}, t("belt")),
     swatchChoices({
       items: BELTS.map((b) => ({ value: b, label: t(BELT_LABEL[b]), color: BELT_COLORS[b] })),
       value: a.belt as BuiltinBelt,
       onPick: (b) => { viewer.focusStudio("belt"); a.belt = b; applyStyle(czFighter); renderCustomizer(); },
+    }),
+    el("h3", {}, t("body")),
+    slider({
+      label: t("thickness"), min: BUILD[0], max: BUILD[1], step: 0.01, value: a.build, ends: [t("buildThin"), t("buildStrong")],
+      onFocus: () => viewer.focusStudio("body" as StudioFocus),
+      onInput: (v) => { viewer.focusStudio("body"); a.build = v; viewer.setStyle(czFighter, a); settings.fighters[czFighter] = a; save(); },
     }),
     el("div", { className: "cz-actions" }, reset),
     el("p", { className: "muted" }, t("fitNote")),
@@ -276,6 +358,7 @@ let stripImages: string[] = [];
 function renderStrip() {
   stripImages = viewer.thumbnails(stops);
   strip.setSteps(stops, stripImages, viewer.last);
+  stripKey = styleKey();
   const end = current.type === "p" ? current.i : db.ends(current).to;
   const moves = end === null ? [] : db.outgoing[end];
   strip.setNext(moves.length ? {
@@ -288,21 +371,150 @@ function renderStrip() {
   } : null);
 }
 
+// --- bookmarks & personal notes (localStorage, JSON export/import) — bjj-3d-note
+
+type Bookmark = { note: string; at: number };
+const BOOKMARKS_KEY = "bjj3d.bookmarks.v1";
+const bookmarks: Record<string, Bookmark> = {};
+try {
+  const raw: unknown = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) ?? "{}");
+  if (raw && typeof raw === "object") {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (!parseRef(k) || !v || typeof v !== "object") continue;
+      const o = v as { note?: unknown; at?: unknown };
+      bookmarks[k] = { note: typeof o.note === "string" ? o.note : "", at: typeof o.at === "number" ? o.at : 0 };
+    }
+  }
+} catch { /* private mode or bad JSON: start empty */ }
+const saveBookmarks = () => { try { localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks)); } catch { /* ignore */ } };
+
+let toastEl: HTMLElement | null = null;
+let toastTimer = 0;
+function toast(msg: string) {
+  if (!toastEl) { toastEl = el("div", { className: "toast", role: "status" }); document.body.append(toastEl); }
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { if (toastEl) toastEl.hidden = true; }, 2400);
+}
+
+const validRef = (r: Ref | null): r is Ref => !!r && (r.type === "p" ? r.i < file.positions.length : r.i < file.transitions.length);
+
+function bookmarkRefs(): Ref[] {
+  return Object.entries(bookmarks)
+    .sort((a, b) => b[1].at - a[1].at)
+    .map(([k]) => parseRef(k))
+    .filter(validRef);
+}
+
+function refreshBookmarkButtons() {
+  const k = refKey(current);
+  const on = !!bookmarks[k];
+  card.setStar(on, t("bookmarkToggle"));
+  const b = document.getElementById("bm-btn");
+  if (b) { b.setAttribute("aria-pressed", String(on)); b.textContent = on ? t("bookmarkOn") : t("bookmarkOff"); }
+}
+
+function toggleBookmark(r: Ref = current) {
+  const k = refKey(r);
+  if (bookmarks[k]) delete bookmarks[k];
+  else bookmarks[k] = { note: "", at: Date.now() };
+  saveBookmarks();
+  renderPanel();
+  refreshBookmarkButtons();
+}
+
+function setNote(r: Ref, value: string) {
+  const k = refKey(r);
+  const had = !!bookmarks[k];
+  if (!had && !value) return;
+  if (!bookmarks[k]) bookmarks[k] = { note: value, at: Date.now() };
+  else bookmarks[k].note = value;
+  saveBookmarks();
+  refreshBookmarkButtons();
+}
+
+function exportBookmarks() {
+  const items = bookmarkRefs().map((r) => ({
+    ref: refKey(r),
+    type: r.type,
+    name: titleEn(r),
+    koName: langNameOf(db.name(r)),
+    note: bookmarks[refKey(r)]?.note ?? "",
+    at: bookmarks[refKey(r)]?.at ?? 0,
+  }));
+  const payload = { app: "bjj-3d-note", version: 1, exportedAt: new Date().toISOString(), bookmarks: items };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `bjj-3d-note-bookmarks-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  toast(t("bmExported"));
+}
+
+async function importBookmarks(input: HTMLInputElement) {
+  const f = input.files?.[0];
+  input.value = "";
+  if (!f) return;
+  try {
+    const parsed: unknown = JSON.parse(await f.text());
+    const obj = parsed as { bookmarks?: unknown };
+    const list: unknown[] = Array.isArray(parsed) ? parsed : Array.isArray(obj?.bookmarks) ? obj.bookmarks : [];
+    if (!Array.isArray(list)) throw new Error("bad");
+    let n = 0;
+    for (const it of list) {
+      if (!it || typeof it !== "object") continue;
+      const o = it as { ref?: unknown; key?: unknown; note?: unknown; at?: unknown };
+      const k = typeof o.ref === "string" ? o.ref : typeof o.key === "string" ? o.key : null;
+      const r = k ? parseRef(k) : null;
+      if (!k || !validRef(r)) continue;
+      bookmarks[k] = {
+        note: typeof o.note === "string" ? o.note : bookmarks[k]?.note ?? "",
+        at: typeof o.at === "number" ? o.at : Date.now(),
+      };
+      n++;
+    }
+    saveBookmarks();
+    refreshBookmarkButtons();
+    renderPanel();
+    toast(t("bmImported", { n: String(n) }));
+  } catch {
+    toast(t("bmImportFailed"));
+  }
+}
+
 // --- what is on screen
 
 let current: Ref = { type: "p", i: 0 };
 let chainNext = false;
 const kindOf = (r: Ref) => (r.type === "t" ? file.transitions[r.i].kind : null);
-const positionName = (i: number | null) => (i === null ? t("unlinked") : file.positions[i].name);
+/** The Korean name of a GrappleMap position/transition when the interface is Korean. */
+const langNameOf = (name: string) => {
+  if (currentLang() !== "ko") return name;
+  if (name === "..." || name === "…") return t("continues");
+  return koName(name) ?? name;
+};
+const positionName = (i: number | null) => (i === null ? t("unlinked") : langNameOf(file.positions[i].name));
 
-function title(r: Ref) {
+function titleEn(r: Ref): string {
   const tech = db.technique(r);
-  if (tech) return pick(tech.names);
+  if (tech) return tech.names.en;
   // GrappleMap names finishes "tap" or "finish"; say what is being finished.
   const name = db.name(r);
   const from = db.ends(r).from;
   return /^(tap|finish|\.\.\.)$/i.test(name) && from !== null ? `${file.positions[from].name}: ${name}` : name;
 }
+function title(r: Ref): string {
+  const tech = db.technique(r);
+  if (tech) return pick(tech.names);
+  const name = db.name(r);
+  const from = db.ends(r).from;
+  const nm = langNameOf(name);
+  return /^(tap|finish|\.\.\.)$/i.test(name) && from !== null ? `${positionName(from)}: ${nm}` : nm;
+}
+/** English original under a translated name (null when they are the same). */
+const subTitle = (r: Ref): string | null => { const en = titleEn(r); return en !== title(r) ? en : null; };
 
 /** One line saying what a ref is: "Move · from A to B" or "Position". */
 function what(r: Ref) {
@@ -324,9 +536,10 @@ function show(r: Ref) {
   const keyframes = Array.from({ length: viewer.last + 1 }, (_, i) => i);
   stops = tech ? tech.steps.map((s) => s.frame) : keyframes;
   renderStrip();
-  card.set({ kind: kind ? kindName(kind) : "", title: title(r), ends: r.type === "p" ? t("stillAt") : what(r) });
-  document.title = `${title(r)} · bjj3d`;
+  card.set({ kind: kind ? kindName(kind) : "", title: title(r), sub: subTitle(r) ?? "", ends: r.type === "p" ? t("stillAt") : what(r) });
+  document.title = `${title(r)} · ${t("appName")}`;
   renderPanel();
+  refreshBookmarkButtons();
   document.body.classList.remove("open");
   // A new fight (not a chained move, not a still position) opens with Oss!; it starts
   // after the strip is drawn, so slow thumbnails cannot eat its second.
@@ -393,8 +606,8 @@ function snapImage(r: Ref) {
 function row(r: Ref, opts: { chain?: boolean; sub?: string }) {
   const kind = kindOf(r);
   return refRow({
-    href: `#${refKey(r)}`, title: title(r), picture: snapImage(r), kind: kind ? kindName(kind) : null, sub: opts.sub,
-    chain: opts.chain, here: refKey(r) === refKey(current), onClick: opts.chain ? () => { chainNext = true; } : undefined,
+    href: `#${refKey(r)}`, title: title(r), titleSub: subTitle(r), picture: snapImage(r), kind: kind ? kindName(kind) : null, sub: opts.sub,
+    chain: opts.chain, here: refKey(r) === refKey(current), starred: !!bookmarks[refKey(r)], onClick: opts.chain ? () => { chainNext = true; } : undefined,
   });
 }
 
@@ -403,11 +616,16 @@ function nowCard() {
   const mover = db.mover(current);
   const who = mover === null ? null : viewer.swapped ? 1 - mover : mover;
   const tech = db.technique(current);
+  const key = refKey(current);
+  const on = !!bookmarks[key];
   return nowCardView({
     kind: kind ? kindName(kind) : null,
     title: title(current),
+    sub: subTitle(current),
     what: current.type === "p" ? t("stillAt") : what(current),
-    mover: who === null ? undefined : { color: COLORS[who], text: t("mover", { who: who === 0 ? t("amber") : t("blue") }) },
+    mover: who === null ? undefined : { color: styles[who].color ?? COLORS[who], text: t("mover", { who: who === 0 ? t("fighter1") : t("fighter2") }) },
+    bookmark: { on, label: on ? t("bookmarkOn") : t("bookmarkOff"), title: t("bookmarkToggle"), onClick: () => toggleBookmark(current) },
+    noteBox: { value: bookmarks[key]?.note ?? "", placeholder: t("notePlaceholder"), label: t("note"), onInput: (v) => setNote(current, v) },
     steps: tech?.steps.map((s) => ({ text: pick(s.text), onClick: () => { viewer.time = s.frame; viewer.playing = false; } })),
     notes: tech ? [...(tech.note ? [pick(tech.note)] : []), ...(tech.reviewed ? [] : [t("draft")])] : [],
   });
@@ -424,33 +642,92 @@ function nextMoves(): HTMLElement[] {
   ];
 }
 
+/** Quick searches: closed guard favourites and other common techniques. */
+function recChips(): HTMLElement[] {
+  const items = t("recChips").split("|").map((s) => s.trim()).filter(Boolean);
+  return [
+    eyebrow(t("recommended")),
+    el("div", { className: "rec-chips", id: "rec-chips" }, ...items.map((q) => {
+      const b = el("button", { type: "button" }, q);
+      b.onclick = () => { search.value = q; renderPanel(); };
+      return b;
+    })),
+  ];
+}
+
 const transitionRef = (i: number): Ref => ({ type: "t", i, reversed: false });
 const TECHNIQUES = Object.keys(file.techniques).map((i) => transitionRef(+i));
 /** Finishing moves: a submission kind and a name like "tap" or "finish". */
 const SUBMISSIONS = file.transitions.flatMap((tr, i) => (tr.kind && /tap|finish|submit/i.test(tr.name) ? [transitionRef(i)] : []));
-const POSITIONS = file.positions.map((_, i): Ref => ({ type: "p", i })).sort((a, b) => db.name(a).localeCompare(db.name(b)));
-const TABS = {
+const POSITIONS = file.positions.map((_, i): Ref => ({ type: "p", i })).sort((a, b) => {
+  const an = currentLang() === "ko" ? koName(db.name(a)) ?? db.name(a) : db.name(a);
+  const bn = currentLang() === "ko" ? koName(db.name(b)) ?? db.name(b) : db.name(b);
+  return an.localeCompare(bn, "ko");
+});
+type TabKey = "techniques" | "submissions" | "positions" | "bookmarks";
+const TABS: Record<TabKey, { label: string; hint: string; refs: Ref[] }> = {
   techniques: { label: t("tabTechniques"), hint: t("hintTechniques"), refs: TECHNIQUES },
   submissions: { label: t("tabSubmissions"), hint: t("hintSubmissions"), refs: SUBMISSIONS },
   positions: { label: t("tabPositions"), hint: t("hintPositions"), refs: POSITIONS },
+  bookmarks: { label: t("tabBookmarks"), hint: t("hintBookmarks"), refs: [] },
 };
-let tab: keyof typeof TABS = "techniques";
+let tab: TabKey = "techniques";
+let bmFilter = "";
+
+function bookmarkRows(): HTMLLIElement[] {
+  const f = bmFilter.trim().toLowerCase();
+  const refs = bookmarkRefs().filter((r) => {
+    if (!f) return true;
+    const note = bookmarks[refKey(r)]?.note ?? "";
+    return `${title(r)} ${titleEn(r)} ${note}`.toLowerCase().includes(f);
+  });
+  return refs.map((r) => {
+    const note = bookmarks[refKey(r)]?.note?.trim();
+    const sub = [what(r), note ? `📝 ${note}` : null].filter(Boolean).join(" · ");
+    return row(r, { sub });
+  });
+}
+function bookmarkListBox(): HTMLElement {
+  const rows = bookmarkRows();
+  if (rows.length) return refList(rows, "rows");
+  return el("p", { className: "empty" }, bookmarkRefs().length ? t("bmNoMatch") : t("noBookmarks"));
+}
+
+function bookmarkTab(): HTMLElement[] {
+  const fileInput = el("input", { type: "file", accept: "application/json,.json", hidden: true, id: "bm-file" }) as HTMLInputElement;
+  fileInput.onchange = () => { void importBookmarks(fileInput); };
+  const listBox = el("div", { id: "bm-list-box" }, bookmarkListBox());
+  const filter = el("input", {
+    id: "bm-filter", className: "bm-filter", type: "search", autocomplete: "off", spellcheck: false,
+    placeholder: t("bmFilter"), value: bmFilter,
+    oninput: (e: Event) => { bmFilter = (e.target as HTMLInputElement).value; listBox.replaceChildren(bookmarkListBox()); },
+  }) as HTMLInputElement;
+  return [
+    el("div", { className: "bm-tools" },
+      button({ label: `⬇ ${t("bmExport")}`, id: "bm-export", onClick: exportBookmarks }),
+      button({ label: `⬆ ${t("bmImport")}`, id: "bm-import", onClick: () => fileInput.click() }),
+      fileInput),
+    filter,
+    listBox,
+  ];
+}
 
 function explore() {
-  const { hint, refs } = TABS[tab];
+  const { hint } = TABS[tab];
   return [
     eyebrow(t("explore")),
-    tabs({ items: (Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => ({ value: k, label: TABS[k].label })), value: tab, onPick: (k) => { tab = k; renderPanel(); } }),
+    tabs({ items: (Object.keys(TABS) as TabKey[]).map((k) => ({ value: k, label: k === "bookmarks" ? `${TABS[k].label} ${Object.keys(bookmarks).length}` : TABS[k].label })), value: tab, onPick: (k) => { tab = k; renderPanel(); } }),
     el("p", { className: "muted tab-hint" }, hint),
-    refList(refs.map((r) => row(r, { sub: r.type === "t" ? what(r) : undefined }))),
+    ...(tab === "bookmarks" ? bookmarkTab() : [refList(TABS[tab].refs.map((r) => row(r, { sub: r.type === "t" ? what(r) : undefined })))]),
   ];
 }
 
 function details() {
   const entry = current.type === "p" ? file.positions[current.i] : file.transitions[current.i];
   const chips = el("div", { className: "chips" }, ...entry.tags.map((tag) => {
-    const b = el("button", { type: "button" }, tag.replaceAll("_", " "));
-    b.onclick = () => { search.value = tag.replaceAll("_", " "); renderPanel(); };
+    const label = currentLang() === "ko" ? koTag(tag) ?? tag.replaceAll("_", " ") : tag.replaceAll("_", " ");
+    const b = el("button", { type: "button", title: tag.replaceAll("_", " ") }, label);
+    b.onclick = () => { search.value = label; renderPanel(); };
     return b;
   }));
   const refs = el("div", { className: "refs" }, ...entry.refs.map((r) => {
@@ -470,25 +747,63 @@ function details() {
 
 const search = panelUi.search;
 
+// --- search: Korean and English names, Korean and English tags, from->to
+
+type Hay = { name: string; all: string };
+let searchIndex: { p: Hay[]; t: Hay[] } | null = null;
+function buildSearchIndex() {
+  const tagText = (tags: string[]) => tags.map((x) => `${x.replaceAll("_", " ")} ${koTag(x) ?? ""}`).join(" ");
+  // Both the English and Korean names are always searchable, whatever the interface language.
+  const ko = (s: string) => koName(s) ?? s;
+  const p: Hay[] = file.positions.map((pos) => {
+    const name = `${pos.name} ${ko(pos.name)}`.toLowerCase();
+    return { name, all: `${name} ${tagText(pos.tags)}`.toLowerCase() };
+  });
+  const t: Hay[] = file.transitions.map((tr) => {
+    const ends = [tr.from, tr.to].map((x) => (x === null ? "" : `${file.positions[x].name} ${ko(file.positions[x].name)}`)).join(" ");
+    const name = `${tr.name} ${ko(tr.name)} ${ends}`.toLowerCase();
+    const k = tr.kind ? `${kindName(tr.kind)} ${tr.kind}` : "";
+    return { name, all: `${name} ${tagText(tr.tags)} ${k}`.toLowerCase() };
+  });
+  return { p, t };
+}
+function searchRefs(query: string, limit = 80): Ref[] {
+  searchIndex ??= buildSearchIndex();
+  const q = query.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const scoreOf = (h: Hay) => {
+    if (!words.every((w) => h.all.includes(w))) return 0;
+    if (h.name.includes(q)) return 3;
+    if (words.some((w) => h.name.includes(w))) return 2;
+    return 1;
+  };
+  const hits: { r: Ref; s: number }[] = [];
+  file.positions.forEach((_, i) => { const s = scoreOf(searchIndex!.p[i]); if (s) hits.push({ r: { type: "p", i }, s }); });
+  file.transitions.forEach((_, i) => { const s = scoreOf(searchIndex!.t[i]); if (s) hits.push({ r: { type: "t", i, reversed: false }, s }); });
+  hits.sort((a, b) => b.s - a.s);
+  return hits.slice(0, limit).map((h) => h.r);
+}
+
 function renderPanel() {
   const body = panelUi.body;
   const q = search.value.trim();
   if (q) {
-    const hits = db.search(q);
+    const hits = searchRefs(q);
     body.replaceChildren(eyebrow(t("results")), hits.length
       ? refList(hits.map((r) => row(r, { sub: what(r) })))
       : el("p", { className: "empty" }, t("noResults")));
-  } else body.replaceChildren(eyebrow(t("now")), nowCard(), ...nextMoves(), ...explore(), details());
+  } else body.replaceChildren(eyebrow(t("now")), nowCard(), ...recChips(), ...nextMoves(), ...explore(), details());
 }
 
 // --- routing
 
 function route() {
   const r = parseRef(location.hash.slice(1));
-  const valid = r && (r.type === "p" ? r.i < file.positions.length : r.i < file.transitions.length);
+  const valid = validRef(r);
   show(valid ? r! : TECHNIQUES[0] ?? { type: "p", i: 0 });
 }
 addEventListener("hashchange", route);
+card.star.onclick = () => toggleBookmark(current);
 applySettings();
 route();
 
