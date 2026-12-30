@@ -148,13 +148,28 @@ const strip = filmstrip({
 const ossUi = oss();
 const ring = attention();
 const drawer = customizerDrawer({ title: t("customize"), done: t("done"), onDone: () => setDrawer(false) });
+const HELP_DISMISSED_KEY = "bjj3d.help.dismissed";
+const helpDismissed = (() => {
+  try { return localStorage.getItem(HELP_DISMISSED_KEY) === "1"; } catch { return false; }
+})();
 const help = helpDialog({
   title: t("helpTitle"),
   steps: (["help1", "help2", "help3", "help4", "help5"] as const).map((k) => t(k)),
   video: { label: `▶ ${t("demoVideo")}`, href: "https://youtu.be/yeQPuzHseZg" },
   ok: t("helpOk"),
-  onOk: () => { help.hidden = true; settings.helpSeen = true; save(); if (viewer.last > 0 && settings.oss) startOss(); },
-  hidden: settings.helpSeen,
+  dontShowLabel: currentLang() === "ko" ? "다시 보지 않기" : "Don't show again",
+  dontShowChecked: true,
+  onOk: (dontShowAgain) => {
+    help.hidden = true;
+    settings.helpSeen = dontShowAgain;
+    save();
+    try {
+      if (dontShowAgain) localStorage.setItem(HELP_DISMISSED_KEY, "1");
+      else localStorage.removeItem(HELP_DISMISSED_KEY);
+    } catch { /* ignore */ }
+    if (viewer.last > 0 && settings.oss) startOss();
+  },
+  hidden: settings.helpSeen || helpDismissed,
 });
 helpBtn.onclick = () => { help.hidden = false; };
 const screen = cinema({

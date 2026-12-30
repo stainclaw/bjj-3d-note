@@ -185,9 +185,13 @@ body.studio .customizer { top: 16px }
 
 /* first visit: how to use */
 .help { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; box-shadow: 0 16px 48px rgb(0 0 0 / .5); z-index: 5 }
+.help[hidden] { display: none !important }
 .help h2 { margin: 0 0 8px; font-size: 18px }
 .help ol { margin: 0 0 14px; padding-left: 20px } .help li { margin: 6px 0 }
 .help-video { margin: 0 0 14px } .help-video a { color: var(--amber); font-weight: 600 }
+.help-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
+.help-dont-show { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none }
+.help-dont-show input { width: 17px; height: 17px; accent-color: var(--amber); cursor: pointer; margin: 0 }
 .primary { background: var(--amber); color: #1b1300; border: 0; border-radius: 10px; padding: 8px 16px; font-weight: 700 }
 
 @media (max-width: 760px) {
